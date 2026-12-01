@@ -20,24 +20,17 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * v22 - PACOTE DE RECURSOS VIRTUAL (visual retrabalhado, mesma identidade):
- *  - CORPO: aco escovado com estrias verticais (brilho fixo por coluna,
- *    parece metal polido de verdade), bisel com luz vindo de cima-esquerda,
- *    vincos de painel com par sombra/luz, rebites com brilho especular e o
- *    DUTO central num CANAL RECUADO de 6px (paredes escuras + nucleo ciano
- *    com especulares descendo). A variante ATIVA fica mais clara/energizada
- *    (o brilho no escuro vem do getMixedBrightnessForBlock do bloco).
- *  - BOCAIS: soquete com bisel, placa interna com brilho RADIAL (centro mais
- *    claro), chevrons com a PONTA mais clara (parece 3D iluminado), nucleo
- *    brilhante e parafusos acesos. ENTRADA = VERMELHO, SAIDA = VERDE.
- *  - Icones: OmniCore (chip) e Omni Tool (chave inglesa) inalterados.
- * Formas, tamanhos e hitboxes NAO mudam em nada. Tudo deterministico
- * (mesmo ruido hash de sempre: as texturas ficam identicas pra sempre).
+ * PACOTE DE RECURSOS VIRTUAL 32x32 HD - OMNIPIPE ULTRA-TECH.
+ * Gera em memoria todas as texturas procedurais deterministicas em 32x32:
+ *  - corpo / corpo_ativo: titanio escovado escuro com canal de plasma ciano e micro-rebites
+ *  - nucleo / nucleo_ativo: matriz energetica do reator central com cristal ciano + pinos ouro
+ *  - anel / anel_overall: aneis de acoplamento mecanico e colares quanticos dourados
+ *  - bocais (entrada/saida/duplo + variantes overall)
+ *  - icones 32x32 do OmniCore e OmniCore Tool
  */
 public class TexturasProcedurais implements IResourcePack {
 
-    private static final int TAM = 16;
-
+    private static final int TAM = 32;
     private final Map<String, byte[]> texturas = new HashMap<String, byte[]>();
     private final Set<String> dominios = new HashSet<String>();
     private final BufferedImage imagemPack;
@@ -45,23 +38,30 @@ public class TexturasProcedurais implements IResourcePack {
 
     public TexturasProcedurais() {
         dominios.add(TuboRapido.MODID);
-        metadata = new PackMetadataSection(new ChatComponentText("Texturas procedurais do Tubo Universal"), 1);
+        metadata = new PackMetadataSection(new ChatComponentText("OmniPipe Ultra-Tech 32x Procedural Textures"), 1);
 
-        // ===== TUBO EM SI: padrao + ativo =====
+        // ===== CORPO & REATOR CENTRAL (PADRAO + ATIVO) =====
         int[] corpoPadrao = desenharCorpo(false);
         int[] corpoAtivo = desenharCorpo(true);
         texturas.put("textures/blocks/tuboUniversal_corpo.png", paraPNG(corpoPadrao));
         texturas.put("textures/blocks/tuboUniversal_corpo_ativo.png", paraPNG(corpoAtivo));
 
+        texturas.put("textures/blocks/tuboUniversal_nucleo.png", paraPNG(desenharNucleo(false)));
+        texturas.put("textures/blocks/tuboUniversal_nucleo_ativo.png", paraPNG(desenharNucleo(true)));
+
+        // ===== ANEIS DE ACOPLAMENTO (PADRAO + OVERALL DOURADO) =====
+        texturas.put("textures/blocks/tuboUniversal_anel.png", paraPNG(desenharAnel(false)));
+        texturas.put("textures/blocks/tuboUniversal_anel_overall.png", paraPNG(desenharAnel(true)));
+
         // ===== BOCAIS: ENTRADA = VERMELHO, SAIDA = VERDE =====
         texturas.put("textures/blocks/tuboUniversal_entrada.png",
-                paraPNG(desenharBocal(0xFFFF4632, true, false)));          // VERMELHO, setas pra dentro
+                paraPNG(desenharBocal(0xFFFF4632, true, false)));
         texturas.put("textures/blocks/tuboUniversal_saida.png",
-                paraPNG(desenharBocal(0xFF3CE85C, false, false)));         // VERDE, setas pra fora
+                paraPNG(desenharBocal(0xFF3CE85C, false, false)));
         texturas.put("textures/blocks/tuboUniversal_entrada_saida.png",
-                paraPNG(desenharBocalDuplo(0xFFFF4632, 0xFF3CE85C, false))); // vermelho puxa / verde empurra
+                paraPNG(desenharBocalDuplo(0xFFFF4632, 0xFF3CE85C, false)));
 
-        // ===== BOCAIS OVERALL (com detalhes dourados de rede) =====
+        // ===== BOCAIS OVERALL (COLAR QUANTICO DOURADO) =====
         texturas.put("textures/blocks/tuboUniversal_entrada_overall.png",
                 paraPNG(desenharBocal(0xFFFF4632, true, true)));
         texturas.put("textures/blocks/tuboUniversal_saida_overall.png",
@@ -69,11 +69,10 @@ public class TexturasProcedurais implements IResourcePack {
         texturas.put("textures/blocks/tuboUniversal_entrada_saida_overall.png",
                 paraPNG(desenharBocalDuplo(0xFFFF4632, 0xFF3CE85C, true)));
 
-        // ===== ITENS =====
+        // ===== ITENS (32x32) =====
         texturas.put("textures/items/omniCore.png", paraPNG(desenharIconeOmniCore()));
         texturas.put("textures/items/omniCoreTool.png", paraPNG(desenharIconeOmniTool()));
 
-        // Imagem do "pacote" (so aparece em lista de resource packs, se algum dia)
         imagemPack = new BufferedImage(TAM, TAM, BufferedImage.TYPE_INT_ARGB);
         imagemPack.setRGB(0, 0, TAM, TAM, corpoPadrao, 0, TAM);
     }
@@ -81,6 +80,7 @@ public class TexturasProcedurais implements IResourcePack {
     // ============================================================
     // IResourcePack
     // ============================================================
+
     @Override
     public InputStream getInputStream(ResourceLocation loc) throws IOException {
         byte[] b = texturas.get(loc.getResourcePath());
@@ -118,131 +118,267 @@ public class TexturasProcedurais implements IResourcePack {
     }
 
     // ============================================================
-    // v22: DESENHO DO CORPO (aco escovado + canal recuada do duto)
+    // CORPO 32x32 (TITANIO ESCOVADO + CANAL CENTRAL DE PLASMA)
     // ============================================================
+
     private int[] desenharCorpo(boolean ativo) {
         Tela t = new Tela(TAM, TAM);
 
-        // 1) Aco escovado: cada coluna tem um brilho fixo (estrias verticais
-        //    de metal polido) + leve degrade de cima pra baixo + grão fino
+        // 1) Base titanio escuro escovado
         for (int x = 0; x < TAM; x++) {
             int brilhoColuna = ruido(x, 0, 7, 4);
             for (int y = 0; y < TAM; y++) {
-                int v = 42 + brilhoColuna + (TAM - 1 - y) / 3 + ruido(x, y, 7, 2);
-                t.ponto(x, y, rgb(v, v + 4, v + 9));
+                int v = 34 + brilhoColuna + (TAM - 1 - y) / 5 + ruido(x, y, 7, 2);
+                t.ponto(x, y, rgb(v, v + 5, v + 11));
             }
         }
 
-        // 2) Contorno e bisel (luz vinda de cima/esquerda)
-        t.moldura(0, 0, TAM, TAM, 0xFF0B0D11);
-        t.hlinha(1, 14, 1, 0xFF68737F);
-        t.vlinha(1, 2, 13, 0xFF5A6470);
-        t.hlinha(1, 14, 14, 0xFF1F242B);
-        t.vlinha(14, 2, 13, 0xFF1B2027);
+        // 2) Moldura externa chanfrada e iluminacao direcional
+        t.moldura(0, 0, TAM, TAM, 0xFF090C10);
+        t.hlinha(1, TAM - 2, 1, 0xFF5D6A78);
+        t.vlinha(1, 2, TAM - 3, 0xFF4F5A66);
+        t.hlinha(1, TAM - 2, TAM - 2, 0xFF171C23);
+        t.vlinha(TAM - 2, 2, TAM - 3, 0xFF141920);
+        t.moldura(2, 2, TAM - 4, TAM - 4, 0xFF1B222B);
 
-        // 3) Vincos dos paineis (sombra com luz logo abaixo = ranhura)
-        t.hlinha(1, 14, 5, 0xFF12161B);
-        t.hlinha(1, 14, 6, 0xFF55606C);
-        t.hlinha(1, 14, 10, 0xFF12161B);
-        t.hlinha(1, 14, 11, 0xFF55606C);
+        // 3) Costelas / ranhuras horizontais usinadas
+        for (int ry = 7; ry <= 24; ry += 8) {
+            t.hlinha(2, TAM - 3, ry, 0xFF10151C);
+            t.hlinha(2, TAM - 3, ry + 1, 0xFF444F5C);
+        }
 
-        // 4) Rebites com brilho especular
-        rebite(t, 2, 2); rebite(t, 12, 2); rebite(t, 2, 12); rebite(t, 12, 12);
+        // 4) Micro-rebites nos 4 cantos
+        rebite(t, 4, 4);
+        rebite(t, TAM - 7, 4);
+        rebite(t, 4, TAM - 7);
+        rebite(t, TAM - 7, TAM - 7);
 
-        // 5) Duto central em CANAL RECUADO (6px: paredes + nucleo)
-        for (int y = 1; y <= 14; y++) {
-            t.ponto(5, y, 0xFF0A0D12);   // borda interna escura
-            t.ponto(6, y, 0xFF151B22);   // parede do canal
-            t.ponto(9, y, 0xFF151B22);   // parede do canal
-            t.ponto(10, y, 0xFF0A0D12);  // borda interna escura
+        // 5) Canal central de plasma (x = 10..21)
+        for (int y = 2; y <= TAM - 3; y++) {
+            t.ponto(10, y, 0xFF070A0E);
+            t.ponto(11, y, 0xFF101822);
+            t.ponto(12, y, ativo ? 0xFF163D52 : 0xFF112633);
+            t.ponto(19, y, ativo ? 0xFF163D52 : 0xFF112633);
+            t.ponto(20, y, 0xFF101822);
+            t.ponto(21, y, 0xFF070A0E);
+
+            int baseEsq = ativo ? 0xFF28D8FF : 0xFF16A8D8;
+            int baseCentro = ativo ? 0xFFC8F7FF : 0xFF4CE0FF;
+            int baseDir = ativo ? 0xFF20C0F0 : 0xFF118BB8;
+
+            t.ponto(13, y, baseEsq);
+            t.ponto(14, y, ativo ? 0xFF7BEBFF : 0xFF2ECBF2);
+            t.ponto(15, y, baseCentro);
+            t.ponto(16, y, baseCentro);
+            t.ponto(17, y, ativo ? 0xFF7BEBFF : 0xFF26BAE6);
+            t.ponto(18, y, baseDir);
+        }
+
+        // 6) Pulsos energeticos e travas ao longo do canal
+        for (int y = 3; y <= TAM - 4; y += 6) {
+            t.hlinha(13, 18, y, ativo ? 0xFFFFFFFF : 0xFF9CE9FF);
+            t.hlinha(13, 18, y + 1, ativo ? 0xFFB8F5FF : 0xFF6ADFF8);
             if (ativo) {
-                t.ponto(7, y, 0xFF35E0FF); // energizado: mais claro
-                t.ponto(8, y, 0xFF17B0E2);
-            } else {
-                t.ponto(7, y, 0xFF2BCBF2); // ciano classico
-                t.ponto(8, y, 0xFF0F9BD8);
+                t.ponto(11, y, 0xFF247896);
+                t.ponto(20, y, 0xFF247896);
             }
         }
-
-        // 6) Especulares (pontos de luz "descendo" pelo duto)
-        if (!ativo) {
-            for (int y = 2; y <= 12; y += 4) {
-                t.ponto(7, y, 0xFFC9F6FF);
-                t.ponto(8, y + 2, 0xFF6FE3FF);
-            }
-        } else {
-            // energizado: brilho mais denso + luz vazando nas paredes do canal
-            for (int y = 1; y <= 14; y += 3) {
-                t.ponto(7, y, 0xFFEAFAFF);
-                t.ponto(8, y + 1, 0xFF9CE9FF);
-                t.ponto(6, y + 1, 0xFF1E4A5C);
-                t.ponto(9, y, 0xFF1E4A5C);
-            }
+        // Pequenas presilhas metalicas cruzando o duto
+        for (int py = 8; py <= 23; py += 15) {
+            t.hlinha(11, 20, py, 0xFF202833);
+            t.hlinha(12, 19, py + 1, 0xFF4E5B69);
         }
 
         return t.pixels();
     }
 
     // ============================================================
-    // v22: DESENHO DOS BOCAIS (ENTRADA = VERMELHO, SAIDA = VERDE)
-    // Soquete com bisel, placa radial, chevrons com ponta iluminada.
+    // NUCLEO 32x32 (REATOR CENTRAL DE PLASMA QUANTICO)
     // ============================================================
-    private int[] desenharBocal(int corTema, boolean setasParaDentro, boolean overall) {
-        Tela t = new Tela(TAM, TAM);
-        int corEscura = escurecer(corTema, 0.38);
-        int corClara = clarear(corTema, 0.55);
 
-        // 1) Base de aco escovado (estrias verticais, mesma familia do corpo)
-        for (int x = 0; x < TAM; x++) {
-            int brilhoColuna = ruido(x, 0, 11, 4);
-            for (int y = 0; y < TAM; y++) {
-                int v = 36 + brilhoColuna + (TAM - 1 - y) / 4 + ruido(x, y, 11, 2);
-                t.ponto(x, y, rgb(v, v + 3, v + 8));
+    private int[] desenharNucleo(boolean ativo) {
+        Tela t = new Tela(TAM, TAM);
+
+        for (int y = 0; y < TAM; y++) {
+            for (int x = 0; x < TAM; x++) {
+                int dx = Math.abs(x * 2 - (TAM - 1)); // 1..31
+                int dy = Math.abs(y * 2 - (TAM - 1));
+                int distCheb = Math.max(dx, dy);
+                int distManh = dx + dy;
+
+                if (distCheb >= 27) {
+                    // Moldura externa escura de titanio
+                    int v = 22 + ruido(x, y, 17, 3);
+                    t.ponto(x, y, rgb(v, v + 4, v + 9));
+                } else if (distManh <= (ativo ? 18 : 14)) {
+                    // Cristal de plasma interno
+                    double k = 1.0 - (distManh / (ativo ? 19.0 : 15.0));
+                    int base = ativo ? 0xFF1BB8E8 : 0xFF0D7CA8;
+                    int claro = ativo ? 0xFFFFFFFF : 0xFFBDF4FF;
+                    t.ponto(x, y, misturar(base, claro, k * 0.88));
+                } else {
+                    // Camara escura com circuito radial
+                    int v = 14 + (27 - distCheb) / 2 + ruido(x, y, 19, 2);
+                    int cor = rgb(v, v + 8, v + 16);
+                    if (dx <= 2 || dy <= 2 || Math.abs(dx - dy) <= 1) {
+                        cor = ativo ? 0xFF39DCFF : 0xFF198AB3;
+                    }
+                    t.ponto(x, y, cor);
+                }
             }
         }
 
-        // 2) Soquete com bisel (luz de cima-esquerda, sombra embaixo-direita)
-        t.moldura(0, 0, TAM, TAM, 0xFF0A0C10);
-        t.hlinha(1, 14, 1, 0xFF5F6A76);
-        t.vlinha(1, 2, 13, 0xFF525C68);
-        t.hlinha(1, 14, 14, 0xFF171B21);
-        t.vlinha(14, 2, 13, 0xFF141821);
-        t.moldura(2, 2, 12, 12, 0xFF10141A);
+        // Borda chanfrada
+        t.moldura(0, 0, TAM, TAM, 0xFF07090D);
+        t.hlinha(1, TAM - 2, 1, 0xFF5C6876);
+        t.vlinha(1, 2, TAM - 3, 0xFF4D5763);
+        t.moldura(2, 2, TAM - 4, TAM - 4, 0xFF0E141B);
 
-        // 3) Placa interna com brilho RADIAL (centro mais claro = luz do nucleo)
-        for (int y = 3; y <= 12; y++) {
-            for (int x = 3; x <= 12; x++) {
-                int dist = Math.max(Math.abs(x - 7), Math.abs(y - 7)); // 0..4
-                double centro = (4 - dist) / 8.0;                      // 0.5 no centro
-                int base = misturar(0xFF14161B, corEscura, 0.30 + centro * 0.40);
+        // Pinos dourados de alta condutividade nos 4 cantos
+        t.retangulo(3, 3, 3, 3, ativo ? 0xFFFFD86A : 0xFFE7B02F);
+        t.retangulo(TAM - 6, 3, 3, 3, ativo ? 0xFFFFD86A : 0xFFE7B02F);
+        t.retangulo(3, TAM - 6, 3, 3, ativo ? 0xFFFFD86A : 0xFFE7B02F);
+        t.retangulo(TAM - 6, TAM - 6, 3, 3, ativo ? 0xFFFFD86A : 0xFFE7B02F);
+        t.ponto(4, 4, 0xFFFFFFFF);
+        t.ponto(TAM - 5, 4, 0xFFFFFFFF);
+
+        // Nucleo incandescente central 4x4
+        t.retangulo(14, 14, 4, 4, ativo ? 0xFFFFFFFF : 0xFFC7F7FF);
+        if (ativo) {
+            t.retangulo(15, 15, 2, 2, 0xFFFFFFFF);
+        }
+
+        return t.pixels();
+    }
+
+    // ============================================================
+    // ANEL DE ACOPLAMENTO 32x32 (PADRAO OU OVERALL DOURADO)
+    // ============================================================
+
+    private int[] desenharAnel(boolean overall) {
+        Tela t = new Tela(TAM, TAM);
+
+        for (int y = 0; y < TAM; y++) {
+            for (int x = 0; x < TAM; x++) {
+                int brilho = ruido(x, 0, 29, 4) + (TAM - 1 - y) / 4;
+                int v = 46 + brilho + ruido(x, y, 31, 2);
+                t.ponto(x, y, rgb(v, v + 5, v + 10));
+            }
+        }
+
+        // Sulcos e nervuras de travamento
+        t.moldura(0, 0, TAM, TAM, 0xFF0A0D12);
+        t.hlinha(1, TAM - 2, 1, 0xFF7D8B99);
+        t.hlinha(1, TAM - 2, 2, 0xFF626F7D);
+        t.hlinha(1, TAM - 2, TAM - 2, 0xFF171C23);
+
+        // Faixa central rebaixada
+        t.retangulo(1, 10, TAM - 2, 12, 0xFF151B24);
+        t.hlinha(1, TAM - 2, 10, 0xFF0A0D12);
+        t.hlinha(1, TAM - 2, 21, 0xFF4F5B68);
+
+        int corLED = overall ? 0xFFFFD257 : 0xFF2BCBF2;
+        int corLEDClaro = overall ? 0xFFFFF0A8 : 0xFFA8F1FF;
+        int corTrilha = overall ? 0xFFB88318 : 0xFF167B9E;
+
+        // Trilha luminosa ao redor do colar
+        t.hlinha(2, TAM - 3, 14, corTrilha);
+        t.hlinha(2, TAM - 3, 15, corLED);
+        t.hlinha(2, TAM - 3, 16, corLEDClaro);
+        t.hlinha(2, TAM - 3, 17, corTrilha);
+
+        // Travas verticais e micro-LEDs
+        for (int rx = 3; rx <= TAM - 5; rx += 7) {
+            t.retangulo(rx, 4, 3, 5, 0xFF28313C);
+            t.retangulo(rx, TAM - 9, 3, 5, 0xFF28313C);
+            t.ponto(rx + 1, 6, corLED);
+            t.ponto(rx + 1, TAM - 7, corLED);
+            t.retangulo(rx, 13, 3, 6, overall ? 0xFFE7B02F : 0xFF4A5663);
+            t.ponto(rx + 1, 15, corLEDClaro);
+        }
+
+        return t.pixels();
+    }
+
+    // ============================================================
+    // BOCAIS 32x32 (ENTRADA = VERMELHO, SAIDA = VERDE)
+    // ============================================================
+
+    private int[] desenharBocal(int corTema, boolean setasParaDentro, boolean overall) {
+        Tela t = new Tela(TAM, TAM);
+        int corEscura = escurecer(corTema, 0.34);
+        int corMedia = escurecer(corTema, 0.72);
+        int corClara = clarear(corTema, 0.62);
+
+        // 1) Base aco titanio escovado
+        for (int x = 0; x < TAM; x++) {
+            int brilhoColuna = ruido(x, 0, 11, 4);
+            for (int y = 0; y < TAM; y++) {
+                int v = 32 + brilhoColuna + (TAM - 1 - y) / 5 + ruido(x, y, 11, 2);
+                t.ponto(x, y, rgb(v, v + 4, v + 9));
+            }
+        }
+
+        // 2) Soquete externo chanfrado
+        t.moldura(0, 0, TAM, TAM, 0xFF080A0E);
+        t.hlinha(1, TAM - 2, 1, 0xFF667280);
+        t.vlinha(1, 2, TAM - 3, 0xFF56616E);
+        t.hlinha(1, TAM - 2, TAM - 2, 0xFF141820);
+        t.vlinha(TAM - 2, 2, TAM - 3, 0xFF11151B);
+        t.moldura(3, 3, TAM - 6, TAM - 6, 0xFF0C1016);
+        t.moldura(4, 4, TAM - 8, TAM - 8, 0xFF28323D);
+
+        // 3) Placa interna radial
+        for (int y = 5; y <= TAM - 6; y++) {
+            for (int x = 5; x <= TAM - 6; x++) {
+                int dist = Math.max(Math.abs(x * 2 - 31), Math.abs(y * 2 - 31)) / 2;
+                double centro = Math.max(0.0, (11.0 - dist) / 11.0);
+                int base = misturar(0xFF10141A, corEscura, 0.25 + centro * 0.55);
                 t.ponto(x, y, ajustar(base, ruido(x, y, 5, 3)));
             }
         }
 
-        // 4) Chevrons de fluxo (a PONTA mais clara que a cauda = sensacao de 3D)
-        for (int d = 0; d <= 3; d++) {
-            int corSeta = (d == 0) ? corClara : ajustar(corTema, 34 - d * 10);
+        // 4) Chevrons 3D nitidos em 32x32
+        for (int d = 0; d <= 5; d++) {
+            int corSeta = (d <= 1) ? corClara : (d <= 3 ? corTema : corMedia);
             if (setasParaDentro) {
-                t.ponto(7 - d, 6 - d, corSeta); t.ponto(7 + d, 6 - d, corSeta);   // topo: aponta pra baixo
-                t.ponto(7 - d, 9 + d, corSeta); t.ponto(7 + d, 9 + d, corSeta);   // base: aponta pra cima
-                t.ponto(6 - d, 7 - d, corSeta); t.ponto(6 - d, 7 + d, corSeta);   // esq: aponta pra direita
-                t.ponto(9 + d, 7 - d, corSeta); t.ponto(9 + d, 7 + d, corSeta);   // dir: aponta pra esquerda
+                // topo -> baixo
+                t.ponto(15 - d, 11 - d, corSeta); t.ponto(16 + d, 11 - d, corSeta);
+                t.ponto(15 - d, 12 - d, corSeta); t.ponto(16 + d, 12 - d, corSeta);
+                // base -> cima
+                t.ponto(15 - d, 20 + d, corSeta); t.ponto(16 + d, 20 + d, corSeta);
+                t.ponto(15 - d, 19 + d, corSeta); t.ponto(16 + d, 19 + d, corSeta);
+                // esq -> dir
+                t.ponto(11 - d, 15 - d, corSeta); t.ponto(11 - d, 16 + d, corSeta);
+                t.ponto(12 - d, 15 - d, corSeta); t.ponto(12 - d, 16 + d, corSeta);
+                // dir -> esq
+                t.ponto(20 + d, 15 - d, corSeta); t.ponto(20 + d, 16 + d, corSeta);
+                t.ponto(19 + d, 15 - d, corSeta); t.ponto(19 + d, 16 + d, corSeta);
             } else {
-                t.ponto(7 - d, 3 + d, corSeta); t.ponto(7 + d, 3 + d, corSeta);   // topo: aponta pra fora
-                t.ponto(7 - d, 12 - d, corSeta); t.ponto(7 + d, 12 - d, corSeta); // base: aponta pra fora
-                t.ponto(3 + d, 7 - d, corSeta); t.ponto(3 + d, 7 + d, corSeta);   // esq: aponta pra fora
-                t.ponto(12 - d, 7 - d, corSeta); t.ponto(12 - d, 7 + d, corSeta); // dir: aponta pra fora
+                // topo -> fora
+                t.ponto(15 - d, 6 + d, corSeta); t.ponto(16 + d, 6 + d, corSeta);
+                t.ponto(15 - d, 7 + d, corSeta); t.ponto(16 + d, 7 + d, corSeta);
+                // base -> fora
+                t.ponto(15 - d, 25 - d, corSeta); t.ponto(16 + d, 25 - d, corSeta);
+                t.ponto(15 - d, 24 - d, corSeta); t.ponto(16 + d, 24 - d, corSeta);
+                // esq -> fora
+                t.ponto(6 + d, 15 - d, corSeta); t.ponto(6 + d, 16 + d, corSeta);
+                t.ponto(7 + d, 15 - d, corSeta); t.ponto(7 + d, 16 + d, corSeta);
+                // dir -> fora
+                t.ponto(25 - d, 15 - d, corSeta); t.ponto(25 - d, 16 + d, corSeta);
+                t.ponto(24 - d, 15 - d, corSeta); t.ponto(24 - d, 16 + d, corSeta);
             }
         }
 
-        // 5) Nucleo brilhante
-        t.retangulo(7, 7, 2, 2, corTema);
-        t.ponto(7, 7, corClara);
-        t.ponto(8, 8, corClara);
+        // 5) Nucleo central brilhante
+        t.retangulo(14, 14, 4, 4, corTema);
+        t.retangulo(15, 15, 2, 2, corClara);
 
-        // 6) Parafusos do soquete (acesos)
-        t.ponto(2, 2, 0xFF848F9B); t.ponto(13, 2, 0xFF848F9B);
-        t.ponto(2, 13, 0xFF848F9B); t.ponto(13, 13, 0xFF848F9B);
+        // 6) Parafusos sextavados nos cantos
+        rebite(t, 4, 4);
+        rebite(t, TAM - 7, 4);
+        rebite(t, 4, TAM - 7);
+        rebite(t, TAM - 7, TAM - 7);
 
         if (overall) aplicarDetalhesOverall(t);
         return t.pixels();
@@ -250,198 +386,192 @@ public class TexturasProcedurais implements IResourcePack {
 
     private int[] desenharBocalDuplo(int corA, int corB, boolean overall) {
         Tela t = new Tela(TAM, TAM);
-        int corEscuraA = escurecer(corA, 0.38);
-        int corEscuraB = escurecer(corB, 0.38);
-        int corClaraA = clarear(corA, 0.55);
-        int corClaraB = clarear(corB, 0.55);
+        int corEscuraA = escurecer(corA, 0.35);
+        int corEscuraB = escurecer(corB, 0.35);
+        int corClaraA = clarear(corA, 0.60);
+        int corClaraB = clarear(corB, 0.60);
 
-        // 1) Base de aco escovado
         for (int x = 0; x < TAM; x++) {
             int brilhoColuna = ruido(x, 0, 13, 4);
             for (int y = 0; y < TAM; y++) {
-                int v = 36 + brilhoColuna + (TAM - 1 - y) / 4 + ruido(x, y, 13, 2);
-                t.ponto(x, y, rgb(v, v + 3, v + 8));
+                int v = 32 + brilhoColuna + (TAM - 1 - y) / 5 + ruido(x, y, 13, 2);
+                t.ponto(x, y, rgb(v, v + 4, v + 9));
             }
         }
 
-        // 2) Soquete com bisel
-        t.moldura(0, 0, TAM, TAM, 0xFF0A0C10);
-        t.hlinha(1, 14, 1, 0xFF5F6A76);
-        t.vlinha(1, 2, 13, 0xFF525C68);
-        t.hlinha(1, 14, 14, 0xFF171B21);
-        t.vlinha(14, 2, 13, 0xFF141821);
-        t.moldura(2, 2, 12, 12, 0xFF10141A);
+        t.moldura(0, 0, TAM, TAM, 0xFF080A0E);
+        t.hlinha(1, TAM - 2, 1, 0xFF667280);
+        t.vlinha(1, 2, TAM - 3, 0xFF56616E);
+        t.hlinha(1, TAM - 2, TAM - 2, 0xFF141820);
+        t.vlinha(TAM - 2, 2, TAM - 3, 0xFF11151B);
+        t.moldura(3, 3, TAM - 6, TAM - 6, 0xFF0C1016);
+        t.moldura(4, 4, TAM - 8, TAM - 8, 0xFF28323D);
 
-        // 3) Placa interna tingida com as duas cores (brilho radial)
         int tinta = misturar(corEscuraA, corEscuraB, 0.5);
-        for (int y = 3; y <= 12; y++) {
-            for (int x = 3; x <= 12; x++) {
-                int dist = Math.max(Math.abs(x - 7), Math.abs(y - 7));
-                double centro = (4 - dist) / 8.0;
-                int base = misturar(0xFF14161B, tinta, 0.30 + centro * 0.40);
+        for (int y = 5; y <= TAM - 6; y++) {
+            for (int x = 5; x <= TAM - 6; x++) {
+                int dist = Math.max(Math.abs(x * 2 - 31), Math.abs(y * 2 - 31)) / 2;
+                double centro = Math.max(0.0, (11.0 - dist) / 11.0);
+                int base = misturar(0xFF10141A, tinta, 0.25 + centro * 0.50);
                 t.ponto(x, y, ajustar(base, ruido(x, y, 5, 3)));
             }
         }
 
-        // 4) Seta A (VERMELHO) PUXA: topo e esquerda apontam pra dentro
-        //    Seta B (VERDE) EMPURRA: base e direita apontam pra fora
-        //    (a ponta d=0 sempre mais clara = sensacao de 3D)
-        for (int d = 0; d <= 3; d++) {
-            int cA = (d == 0) ? corClaraA : ajustar(corA, 34 - d * 10);
-            int cB = (d == 0) ? corClaraB : ajustar(corB, 34 - d * 10);
-            t.ponto(7 - d, 6 - d, cA); t.ponto(7 + d, 6 - d, cA);     // topo: pra dentro (A)
-            t.ponto(6 - d, 7 - d, cA); t.ponto(6 - d, 7 + d, cA);     // esq: pra dentro (A)
-            t.ponto(7 - d, 12 - d, cB); t.ponto(7 + d, 12 - d, cB);   // base: pra fora (B)
-            t.ponto(12 - d, 7 - d, cB); t.ponto(12 - d, 7 + d, cB);   // dir: pra fora (B)
+        for (int d = 0; d <= 5; d++) {
+            int cA = (d <= 1) ? corClaraA : ajustar(corA, 32 - d * 8);
+            int cB = (d <= 1) ? corClaraB : ajustar(corB, 32 - d * 8);
+            // A puxa (topo e esquerda)
+            t.ponto(15 - d, 11 - d, cA); t.ponto(16 + d, 11 - d, cA);
+            t.ponto(11 - d, 15 - d, cA); t.ponto(11 - d, 16 + d, cA);
+            // B empurra (base e direita)
+            t.ponto(15 - d, 25 - d, cB); t.ponto(16 + d, 25 - d, cB);
+            t.ponto(25 - d, 15 - d, cB); t.ponto(25 - d, 16 + d, cB);
         }
 
-        // 5) Nucleo dividido (metade A, metade B)
-        t.ponto(7, 7, corClaraA);
-        t.ponto(7, 8, corA);
-        t.ponto(8, 7, corB);
-        t.ponto(8, 8, corClaraB);
+        t.retangulo(14, 14, 2, 4, corA);
+        t.retangulo(16, 14, 2, 4, corB);
+        t.ponto(14, 15, corClaraA);
+        t.ponto(17, 16, corClaraB);
 
-        // 6) Parafusos acesos
-        t.ponto(2, 2, 0xFF848F9B); t.ponto(13, 2, 0xFF848F9B);
-        t.ponto(2, 13, 0xFF848F9B); t.ponto(13, 13, 0xFF848F9B);
+        rebite(t, 4, 4);
+        rebite(t, TAM - 7, 4);
+        rebite(t, 4, TAM - 7);
+        rebite(t, TAM - 7, TAM - 7);
 
         if (overall) aplicarDetalhesOverall(t);
         return t.pixels();
     }
 
-    /** Detalhes dourados exclusivos dos bocais OVERALL (visual de "rede"). */
+    /** Bracadeiras quanticas douradas e trilhas de rede nos bocais OVERALL. */
     private static void aplicarDetalhesOverall(Tela t) {
-        int ouro = 0xFFE7B02F;
+        int ouro = 0xFFFFCF4A;
+        int ouroMed = 0xFFE7B02F;
         int ouroEsc = 0xFF8A5E12;
 
-        // Bracadeiras douradas nos 4 cantos
-        t.ponto(1, 1, ouro);    t.ponto(2, 1, ouroEsc); t.ponto(1, 2, ouroEsc);
-        t.ponto(13, 1, ouroEsc); t.ponto(14, 1, ouro);  t.ponto(14, 2, ouroEsc);
-        t.ponto(1, 13, ouroEsc); t.ponto(1, 14, ouro);  t.ponto(2, 14, ouroEsc);
-        t.ponto(14, 13, ouroEsc); t.ponto(13, 14, ouroEsc); t.ponto(14, 14, ouro);
+        // 4 cantos em L dourado
+        t.retangulo(2, 2, 5, 2, ouroMed); t.retangulo(2, 2, 2, 5, ouroMed); t.ponto(2, 2, ouro);
+        t.retangulo(TAM - 7, 2, 5, 2, ouroMed); t.retangulo(TAM - 4, 2, 2, 5, ouroMed); t.ponto(TAM - 3, 2, ouro);
+        t.retangulo(2, TAM - 4, 5, 2, ouroMed); t.retangulo(2, TAM - 7, 2, 5, ouroMed); t.ponto(2, TAM - 3, ouro);
+        t.retangulo(TAM - 7, TAM - 4, 5, 2, ouroMed); t.retangulo(TAM - 4, TAM - 7, 2, 5, ouroMed); t.ponto(TAM - 3, TAM - 3, ouro);
 
-        // Conectores de rede no meio das bordas
-        t.ponto(7, 1, ouro);  t.ponto(8, 1, ouroEsc);
-        t.ponto(7, 14, ouroEsc); t.ponto(8, 14, ouro);
-        t.ponto(1, 7, ouro);  t.ponto(1, 8, ouroEsc);
-        t.ponto(14, 7, ouroEsc); t.ponto(14, 8, ouro);
+        // Conectores centrais nas 4 bordas
+        t.retangulo(14, 1, 4, 2, ouro); t.hlinha(14, 17, 3, ouroEsc);
+        t.retangulo(14, TAM - 3, 4, 2, ouro); t.hlinha(14, 17, TAM - 4, ouroEsc);
+        t.retangulo(1, 14, 2, 4, ouro); t.vlinha(3, 14, 17, ouroEsc);
+        t.retangulo(TAM - 3, 14, 2, 4, ouro); t.vlinha(TAM - 4, 14, 17, ouroEsc);
     }
 
-    /** v15 - Icone do OmniCore: chip com nucleo dourado e trilhas cianas. */
+    // ============================================================
+    // ICONES 32x32: OMNICORE & OMNICORE TOOL
+    // ============================================================
+
     private int[] desenharIconeOmniCore() {
         Tela t = new Tela(TAM, TAM);
 
-        // fundo de aco
         for (int y = 0; y < TAM; y++) {
             for (int x = 0; x < TAM; x++) {
-                int v = 40 + (TAM - 1 - y) * 2 + ruido(x, y, 21, 3);
-                t.ponto(x, y, rgb(v, v + 4, v + 9));
+                int v = 28 + (TAM - 1 - y) + ruido(x, y, 21, 3);
+                t.ponto(x, y, rgb(v, v + 5, v + 12));
             }
         }
-        // moldura do chip
-        t.moldura(0, 0, TAM, TAM, 0xFF0B0D10);
-        t.moldura(1, 1, 14, 14, 0xFF4C5661);
 
-        // nucleo dourado 6x6
-        t.retangulo(5, 5, 6, 6, 0xFFE7B02F);
-        t.retangulo(5, 5, 6, 1, 0xFFFFD968);
-        t.retangulo(5, 10, 6, 1, 0xFF8A5E12);
-        t.retangulo(7, 7, 2, 2, 0xFFFFFFFF);
+        t.moldura(1, 1, TAM - 2, TAM - 2, 0xFF090C10);
+        t.moldura(2, 2, TAM - 4, TAM - 4, 0xFF4C5866);
+        t.moldura(4, 4, TAM - 8, TAM - 8, 0xFF141B24);
 
-        // trilhas cianas (4 direcoes)
-        for (int d = 1; d <= 3; d++) {
-            t.ponto(7, 5 - d, 0xFF2BCBF2);
-            t.ponto(8, 5 - d, 0xFF0F9BD8);
-            t.ponto(7, 10 + d, 0xFF2BCBF2);
-            t.ponto(8, 10 + d, 0xFF0F9BD8);
-            t.ponto(5 - d, 7, 0xFF2BCBF2);
-            t.ponto(5 - d, 8, 0xFF0F9BD8);
-            t.ponto(10 + d, 7, 0xFF2BCBF2);
-            t.ponto(10 + d, 8, 0xFF0F9BD8);
+        // Trilhas quanticas cianas (4 direcoes)
+        for (int d = 4; d <= 10; d++) {
+            t.hlinha(14, 17, d, (d % 2 == 0) ? 0xFF2BCBF2 : 0xFF1398C8);
+            t.hlinha(14, 17, TAM - 1 - d, (d % 2 == 0) ? 0xFF2BCBF2 : 0xFF1398C8);
+            t.vlinha(d, 14, 17, (d % 2 == 0) ? 0xFF2BCBF2 : 0xFF1398C8);
+            t.vlinha(TAM - 1 - d, 14, 17, (d % 2 == 0) ? 0xFF2BCBF2 : 0xFF1398C8);
         }
 
-        // pinos dourados nos cantos
-        t.ponto(2, 2, 0xFFE7B02F);  t.ponto(13, 2, 0xFFE7B02F);
-        t.ponto(2, 13, 0xFFE7B02F); t.ponto(13, 13, 0xFFE7B02F);
-        t.ponto(7, 1, 0xFF8A5E12);  t.ponto(8, 1, 0xFF8A5E12);
-        t.ponto(7, 14, 0xFF8A5E12); t.ponto(8, 14, 0xFF8A5E12);
-        t.ponto(1, 7, 0xFF8A5E12);  t.ponto(1, 8, 0xFF8A5E12);
-        t.ponto(14, 7, 0xFF8A5E12); t.ponto(14, 8, 0xFF8A5E12);
+        // Nucleo processador dourado 12x12
+        t.retangulo(10, 10, 12, 12, 0xFFE7B02F);
+        t.hlinha(10, 21, 10, 0xFFFFE07A);
+        t.vlinha(10, 10, 21, 0xFFFFD15C);
+        t.hlinha(10, 21, 21, 0xFF8A5E12);
+        t.vlinha(21, 10, 21, 0xFF8A5E12);
+        t.moldura(12, 12, 8, 8, 0xFF101820);
+        t.retangulo(13, 13, 6, 6, 0xFF2BCBF2);
+        t.retangulo(14, 14, 4, 4, 0xFFB8F5FF);
+        t.retangulo(15, 15, 2, 2, 0xFFFFFFFF);
+
+        // Pinos dourados nas 4 bordas
+        for (int p = 7; p <= 23; p += 4) {
+            t.retangulo(p, 1, 2, 2, 0xFFE7B02F);
+            t.retangulo(p, TAM - 3, 2, 2, 0xFFE7B02F);
+            t.retangulo(1, p, 2, 2, 0xFFE7B02F);
+            t.retangulo(TAM - 3, p, 2, 2, 0xFFE7B02F);
+        }
 
         return t.pixels();
     }
 
-    /**
-     * v21 - Icone da Omni Tool: SO a chave inglesa, com FUNDO TRANSPARENTE
-     * (sem o quadradinho de aco atras). Um contorno escuro de 1px em volta
-     * da forma inteira mantem a chave legivel em qualquer fundo (na mao, no
-     * chao, no inventario criativo).
-     */
     private int[] desenharIconeOmniTool() {
-        Tela t = new Tela(TAM, TAM); // comeca 100% transparente (alpha 0)
+        Tela t = new Tela(TAM, TAM);
 
-        // contorno: a chave inteira "estampada" 8x ao redor (deslocada em
-        // todas as direcoes) numa cor escura solida
         for (int dx = -1; dx <= 1; dx++) {
             for (int dy = -1; dy <= 1; dy++) {
                 if (dx == 0 && dy == 0) continue;
-                pintarChave(t, dx, dy, 0xFF0A0D12);
+                pintarChave32(t, dx, dy, 0xFF080B10);
             }
         }
-
-        // a chave colorida por cima
-        pintarChave(t, 0, 0, -1);
-
+        pintarChave32(t, 0, 0, -1);
         return t.pixels();
     }
 
-    /**
-     * Desenha a chave inglesa diagonal. cor < 0 = versao colorida (tons de
-     * metal + brilho ciano + pino dourado); cor >= 0 = silhueta uniforme
-     * (usada pro contorno transparente).
-     */
-    private static void pintarChave(Tela t, int dx, int dy, int cor) {
+    private static void pintarChave32(Tela t, int dx, int dy, int cor) {
         boolean colorida = cor < 0;
 
-        // cabo diagonal (de baixo-esquerda pra cima-direita)
-        for (int d = 0; d < 8; d++) {
-            int x = 3 + d + dx;
-            int y = 12 - d + dy;
-            t.ponto(x, y, colorida ? 0xFF6E7884 : cor);
-            t.ponto(x + 1, y, colorida ? 0xFF3A424B : cor);
-            t.ponto(x, y + 1, colorida ? 0xFF262C33 : cor);
+        // Cabo diagonal (baixo-esquerda -> cima-direita)
+        for (int d = 0; d < 15; d++) {
+            int x = 5 + d + dx;
+            int y = 25 - d + dy;
+            t.retangulo(x, y, 3, 3, colorida ? 0xFF47525E : cor);
+            if (colorida) {
+                t.ponto(x, y, 0xFF8492A0);
+                t.ponto(x + 1, y + 1, (d % 3 == 0) ? 0xFF2BCBF2 : 0xFF5D6A78);
+                t.ponto(x + 2, y + 2, 0xFF252B33);
+            }
         }
 
-        // cabeca: boca aberta em C (canto superior direito)
-        t.retangulo(9 + dx, 1 + dy, 5, 2, colorida ? 0xFF9AA7B4 : cor);  // braco superior
-        t.retangulo(9 + dx, 5 + dy, 5, 2, colorida ? 0xFF5C6672 : cor);  // braco inferior
-        t.retangulo(9 + dx, 1 + dy, 1, 6, colorida ? 0xFF6E7884 : cor);  // dorso
+        // Punho reforcado na base
+        t.retangulo(3 + dx, 24 + dy, 5, 5, colorida ? 0xFF2B333D : cor);
         if (colorida) {
-            t.ponto(13 + dx, 3 + dy, 0xFF262C33);   // sombra interna da boca
-            t.ponto(13 + dx, 4 + dy, 0xFF262C33);
+            t.moldura(3 + dx, 24 + dy, 5, 5, 0xFF6B7785);
+            t.retangulo(4 + dx, 25 + dy, 3, 3, 0xFF2BCBF2);
+            t.ponto(5 + dx, 26 + dy, 0xFFC7F7FF);
+        }
 
-            // brilho ciano (identidade OmniPipe)
-            t.ponto(11 + dx, 3 + dy, 0xFF2BCBF2);
-            t.ponto(12 + dx, 4 + dy, 0xFF2BCBF2);
-            t.ponto(4 + dx, 13 + dy, 0xFF2BCBF2);
-            t.ponto(5 + dx, 12 + dy, 0xFF9CE9FF);
-
-            // pino dourado na juncao cabo-cabeca
-            t.ponto(10 + dx, 8 + dy, 0xFFE7B02F);
-            t.ponto(11 + dx, 8 + dy, 0xFF8A5E12);
-            t.ponto(2 + dx, 14 + dy, 0xFF8A5E12);
+        // Cabeca da chave em C
+        t.retangulo(18 + dx, 3 + dy, 9, 4, colorida ? 0xFFA2B0BE : cor);
+        t.retangulo(18 + dx, 11 + dy, 9, 4, colorida ? 0xFF5E6975 : cor);
+        t.retangulo(17 + dx, 3 + dy, 4, 12, colorida ? 0xFF778492 : cor);
+        if (colorida) {
+            t.hlinha(18 + dx, 26 + dx, 3 + dy, 0xFFD0DCE6);
+            t.retangulo(21 + dx, 7 + dy, 5, 4, 0xFF141B24);
+            t.retangulo(22 + dx, 8 + dy, 3, 2, 0xFF2BCBF2);
+            // Pino dourado na juncao
+            t.retangulo(18 + dx, 13 + dy, 3, 3, 0xFFE7B02F);
+            t.ponto(19 + dx, 14 + dy, 0xFFFFF0A8);
         }
     }
 
     private static void rebite(Tela t, int x, int y) {
-        t.retangulo(x, y, 2, 2, 0xFF14181D);       // cova do rebite
-        t.ponto(x, y, 0xFF7B8794);                  // brilho especular
-        t.ponto(x + 1, y + 1, 0xFF2A2F36);          // sombra
+        t.retangulo(x, y, 3, 3, 0xFF12161C);
+        t.ponto(x, y, 0xFF8C99A6);
+        t.ponto(x + 1, y, 0xFF697582);
+        t.ponto(x, y + 1, 0xFF697582);
+        t.ponto(x + 1, y + 1, 0xFF3E4752);
+        t.ponto(x + 2, y + 2, 0xFF21262D);
     }
 
     // ============================================================
     // FERRAMENTAS DE PIXEL
     // ============================================================
+
     private static class Tela {
         private final int[] px;
         private final int largura;
@@ -493,7 +623,6 @@ public class TexturasProcedurais implements IResourcePack {
         }
     }
 
-    /** Ruido deterministico (texturas sempre identicas). */
     private static int ruido(int x, int y, int semente, int amplitude) {
         int h = x * 374761393 + y * 668265263 + semente * 1103515245;
         h ^= h >> 13;

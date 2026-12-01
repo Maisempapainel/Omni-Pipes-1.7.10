@@ -8,25 +8,8 @@ import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.GuiButton;
 
 /**
- * v23 - BOTAO "TECH" DO OMNIPIPE.
- *
- * O botao cinza padrao do Minecraft destoava das HUDs escuras do mod. Este
- * aqui desenha no mesmo estilo dos paineis: aco escuro, topo iluminado,
- * hover ciano brilhante, texto claro. Tem 5 sabores:
- *
- *  - normal  : bordas de aco, hover ciano (abas, voltar, fechar...)
- *  - ouro()  : detalhes dourados (acao principal, tipo DEFINIR)
- *  - perigo(): detalhes vermelhos (acao destrutiva, tipo REMOVER)
- *  - verde() : CORPO em degradê verde suave (botao WHITELIST)
- *  - vermelho(): CORPO em degradê vermelho suave (botao BLACKLIST)
- *
- * Os degradês verde/vermelho (pedido do Cassi) sao propositalmente escuros
- * e dessaturados — nada de neon: o corpo desce em 4 faixas que escurecem,
- * o hover ACENDE de leve e o resto do bevel/led continua igualzinho ao
- * estilo das HUDs, so que tingido.
- *
- * Clique, som e desabilitado continuam 100% do vanilla (mousePressed do
- * GuiButton nao e mexido).
+ * BOTAO CYBERNETICO DO OMNIPIPE.
+ * Estilos: padrao (aco + ciano), ciano(), ouro(), perigo(), verde(), vermelho().
  */
 @SideOnly(Side.CLIENT)
 public class BotaoTech extends GuiButton {
@@ -35,45 +18,50 @@ public class BotaoTech extends GuiButton {
     public boolean perigo = false;
     public boolean verde = false;
     public boolean vermelho = false;
+    public boolean ciano = false;
 
-    // ===== corpos em degradê de 4 faixas (topo -> base) =====
-    // [0] desligado, [1] normal, [2] hover
     private static final int[][] CORPO_VERDE = {
-        {0xFF16301F, 0xFF132A1C, 0xFF102418, 0xFF0D1E14},
-        {0xFF2C6B40, 0xFF235734, 0xFF1C482B, 0xFF153A23},
-        {0xFF3A8A50, 0xFF2E7343, 0xFF255F37, 0xFF1B4A2A}
+        {0xFF142A1C, 0xFF112418, 0xFF0E1F14, 0xFF0C1A11},
+        {0xFF235935, 0xFF1C4A2C, 0xFF163D24, 0xFF11311C},
+        {0xFF317A49, 0xFF27663C, 0xFF1F5431, 0xFF174226}
     };
     private static final int[][] CORPO_VERMELHO = {
-        {0xFF331B18, 0xFF2C1815, 0xFF261512, 0xFF201110},
-        {0xFF7A4038, 0xFF66332C, 0xFF532A25, 0xFF412220},
-        {0xFF96504A, 0xFF7C4038, 0xFF63332C, 0xFF4A2622}
+        {0xFF2D1715, 0xFF271412, 0xFF21110F, 0xFF1C0E0D},
+        {0xFF6B352E, 0xFF592B25, 0xFF49231E, 0xFF3B1B18},
+        {0xFF87443B, 0xFF703730, 0xFF5C2D27, 0xFF47221E}
+    };
+    private static final int[][] CORPO_CIANO = {
+        {0xFF10242E, 0xFF0E1F28, 0xFF0C1A22, 0xFF0A161D},
+        {0xFF164359, 0xFF12384A, 0xFF0F2E3D, 0xFF0C2532},
+        {0xFF1E5B78, 0xFF184C65, 0xFF143F54, 0xFF0F3244}
     };
 
     public BotaoTech(int id, int x, int y, int w, int h, String label) {
         super(id, x, y, w, h, label);
     }
 
-    /** Marca o botao como acao principal (detalhes dourados). */
     public BotaoTech ouro() {
         this.ouro = true;
         return this;
     }
 
-    /** Marca o botao como acao destrutiva (detalhes vermelhos). */
     public BotaoTech perigo() {
         this.perigo = true;
         return this;
     }
 
-    /** Marca o botao como WHITELIST (corpo verde em degradê suave). */
     public BotaoTech verde() {
         this.verde = true;
         return this;
     }
 
-    /** Marca o botao como BLACKLIST (corpo vermelho em degradê suave). */
     public BotaoTech vermelho() {
         this.vermelho = true;
+        return this;
+    }
+
+    public BotaoTech ciano() {
+        this.ciano = true;
         return this;
     }
 
@@ -85,37 +73,43 @@ public class BotaoTech extends GuiButton {
                 && mx >= this.xPosition && my >= this.yPosition
                 && mx < this.xPosition + this.width && my < this.yPosition + this.height;
 
-        boolean colorido = this.verde || this.vermelho;
+        boolean colorido = this.verde || this.vermelho || this.ciano;
 
-        int destaque = this.perigo ? 0xFFFF4632 : (this.ouro ? EstiloTubo.OURO : EstiloTubo.CIANO);
-        int borda = this.ouro ? 0xFF8A5E12 : (this.perigo ? 0xFF7A2A20 : 0xFF3E4B59);
-        int fundo = this.enabled ? (hover ? 0xFF1C2A36 : 0xFF121924) : 0xFF0D1117;
+        int destaque = this.perigo ? EstiloTubo.VERMELHO_LED : (this.ouro ? EstiloTubo.OURO : EstiloTubo.CIANO);
+        int borda = this.ouro ? 0xFF9C6D18 : (this.perigo ? 0xFF8C3126 : 0xFF3B4B5C);
+        int fundo = this.enabled ? (hover ? 0xFF1B2B3A : 0xFF111924) : 0xFF0B0F15;
 
-        // paleta do sabor colorido
         int[] corpo = null;
-        int luzTopo = 0, bordaEsq = 0, led = 0, corTextoNormal = 0, baseEscura = 0xFF0A0D12;
+        int luzTopo = 0, bordaEsq = 0, led = 0, corTextoNormal = 0, baseEscura = 0xFF090C11;
         if (this.verde) {
             corpo = CORPO_VERDE[this.enabled ? (hover ? 2 : 1) : 0];
-            luzTopo = this.enabled ? (hover ? 0xFF8FE0A8 : 0xFF4FA971) : 0xFF274433;
-            bordaEsq = 0xFF2F7A4A;
-            led = this.enabled ? 0xFF7DE69A : 0xFF2C5638;
-            corTextoNormal = 0xFFCDEED9;
-            baseEscura = 0xFF0C2114;
+            luzTopo = this.enabled ? (hover ? 0xFF8CE8AA : 0xFF459E65) : 0xFF233F2E;
+            bordaEsq = 0xFF2D7547;
+            led = this.enabled ? 0xFF5CF082 : 0xFF294F35;
+            corTextoNormal = 0xFFD4F5DF;
+            baseEscura = 0xFF0B1F13;
         } else if (this.vermelho) {
             corpo = CORPO_VERMELHO[this.enabled ? (hover ? 2 : 1) : 0];
-            luzTopo = this.enabled ? (hover ? 0xFFE5A093 : 0xFFB5736A) : 0xFF4A2B26;
-            bordaEsq = 0xFF8A4238;
-            led = this.enabled ? 0xFFFF9082 : 0xFF5A332C;
-            corTextoNormal = 0xFFF4D3CD;
-            baseEscura = 0xFF2A100D;
+            luzTopo = this.enabled ? (hover ? 0xFFE5998D : 0xFFB0685F) : 0xFF452722;
+            bordaEsq = 0xFF823B32;
+            led = this.enabled ? 0xFFFF7A6B : 0xFF522D28;
+            corTextoNormal = 0xFFF7D5CF;
+            baseEscura = 0xFF260E0B;
+        } else if (this.ciano) {
+            corpo = CORPO_CIANO[this.enabled ? (hover ? 2 : 1) : 0];
+            luzTopo = this.enabled ? (hover ? 0xFF9CE9FF : 0xFF2BCBF2) : 0xFF1D4352;
+            bordaEsq = 0xFF1B8FB8;
+            led = this.enabled ? 0xFF7BEBFF : 0xFF1F5469;
+            corTextoNormal = 0xFFD8F7FF;
+            baseEscura = 0xFF071720;
         }
 
-        // casca + corpo (colorido: 4 faixas = degradê; normal: chapado)
+        // Casca externa
         Gui.drawRect(this.xPosition, this.yPosition,
                 this.xPosition + this.width, this.yPosition + this.height, EstiloTubo.CASCA);
+
         if (corpo != null) {
-            int faixa = this.height / 4;
-            if (faixa < 1) faixa = 1;
+            int faixa = Math.max(1, this.height / 4);
             int yy = this.yPosition;
             for (int i = 0; i < 4; i++) {
                 int ate = (i == 3) ? this.yPosition + this.height - 1 : yy + faixa;
@@ -126,9 +120,13 @@ public class BotaoTech extends GuiButton {
         } else {
             Gui.drawRect(this.xPosition, this.yPosition,
                     this.xPosition + this.width - 1, this.yPosition + this.height - 1, fundo);
+            if (this.enabled) {
+                Gui.drawRect(this.xPosition + 1, this.yPosition + 1,
+                        this.xPosition + this.width - 2, this.yPosition + 2, hover ? 0xFF273F54 : 0xFF192431);
+            }
         }
 
-        // bisel: topo claro (acende no hover), base/linha direita escuras
+        // Bisel + filete de luz no hover
         int corTopo = colorido ? luzTopo : (hover ? destaque : borda);
         int corEsq = colorido ? bordaEsq : borda;
         Gui.drawRect(this.xPosition, this.yPosition,
@@ -140,32 +138,35 @@ public class BotaoTech extends GuiButton {
         Gui.drawRect(this.xPosition + this.width - 2, this.yPosition,
                 this.xPosition + this.width - 1, this.yPosition + this.height - 1, baseEscura);
 
-        // pinguinho de luz no canto (parece led de status)
+        // Barra LED lateral esquerda + cantinho luminoso no hover
         if (this.enabled) {
-            Gui.drawRect(this.xPosition + 2, this.yPosition + 2,
-                    this.xPosition + 3, this.yPosition + 3, colorido ? led : destaque);
+            int ledCor = colorido ? led : destaque;
+            Gui.drawRect(this.xPosition + 2, this.yPosition + 3,
+                    this.xPosition + 3, this.yPosition + this.height - 3, hover ? 0xFFFFFFFF : ledCor);
+            if (hover) {
+                Gui.drawRect(this.xPosition + this.width - 4, this.yPosition + 2,
+                        this.xPosition + this.width - 2, this.yPosition + 3, ledCor);
+            }
         }
 
         FontRenderer fr = mc.fontRenderer;
         String txt = this.displayString;
-        if (fr.getStringWidth(txt) > this.width - 6) {
-            txt = fr.trimStringToWidth(txt, this.width - 6);
+        if (fr.getStringWidth(txt) > this.width - 8) {
+            txt = fr.trimStringToWidth(txt, this.width - 8);
         }
         int corTexto;
         if (!this.enabled) {
             corTexto = 0xFF5C6672;
         } else if (hover) {
-            corTexto = 0xFFFFFF;
-        } else if (this.verde) {
-            corTexto = corTextoNormal;
-        } else if (this.vermelho) {
+            corTexto = 0xFFFFFFFF;
+        } else if (colorido) {
             corTexto = corTextoNormal;
         } else if (this.ouro) {
             corTexto = EstiloTubo.OURO;
         } else if (this.perigo) {
-            corTexto = 0xFFB33B31;
+            corTexto = 0xFFE36454;
         } else {
-            corTexto = 0xFFBFD9E4;
+            corTexto = 0xFFCBE3ED;
         }
         this.drawCenteredString(fr, txt,
                 this.xPosition + this.width / 2,

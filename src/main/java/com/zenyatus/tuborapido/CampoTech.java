@@ -7,21 +7,14 @@ import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.GuiTextField;
 
 /**
- * v22 - CAMPO DE TEXTO "TECH" DO OMNIPIPE.
- *
- * A caixinha branca padrao do Minecraft (GuiTextField) era o unico ponto
- * "vanilla" feio nas HUDs escuras do mod. Este aqui desenha o campo no
- * mesmo estilo dos paineis: fundo quase preto, borda de aco que ACENDE em
- * ciano quando o campo ta focado, cursor piscando no fim do texto.
- *
- * Toda a logica de digitar/clicar/limitar continua do vanilla (textboxKeyTyped,
- * mouseClicked, setMaxStringLength...) — so o visual mudou.
+ * CAMPO DE TEXTO CYBERNETICO DO OMNIPIPE.
+ * Fundo escuro recuado com cantoneira ciano quando focado e cursor piscante.
  */
 @SideOnly(Side.CLIENT)
 public class CampoTech extends GuiTextField {
 
     private final FontRenderer fonte;
-    private final int px, py, pw, ph; // copia das coords (as da super sao private)
+    private final int px, py, pw, ph;
     private int ticks = 0;
 
     public CampoTech(FontRenderer fr, int x, int y, int w, int h) {
@@ -43,26 +36,29 @@ public class CampoTech extends GuiTextField {
     public void drawTextBox() {
         boolean focado = this.isFocused();
 
-        // casca escura de fora
         Gui.drawRect(this.px - 1, this.py - 1,
                 this.px + this.pw + 1, this.py + this.ph + 1, EstiloTubo.CASCA);
-        // fundo do campo
         Gui.drawRect(this.px, this.py,
-                this.px + this.pw, this.py + this.ph, focado ? 0xFF0E141B : 0xFF0A0F14);
-        // borda: topo/esquerda acendem ciano quando focado; base/direita ficam escuras
+                this.px + this.pw, this.py + this.ph, focado ? 0xFF0D1620 : 0xFF080C12);
+
         int cor = focado ? EstiloTubo.CIANO : EstiloTubo.ACO;
         Gui.drawRect(this.px - 1, this.py - 1, this.px + this.pw + 1, this.py, cor);
         Gui.drawRect(this.px - 1, this.py - 1, this.px, this.py + this.ph + 1, cor);
-        Gui.drawRect(this.px - 1, this.py + this.ph, this.px + this.pw + 1, this.py + this.ph + 1, 0xFF232C38);
-        Gui.drawRect(this.px + this.pw, this.py - 1, this.px + this.pw + 1, this.py + this.ph + 1, 0xFF232C38);
+        Gui.drawRect(this.px - 1, this.py + this.ph, this.px + this.pw + 1, this.py + this.ph + 1,
+                focado ? 0xFF144B63 : 0xFF212B36);
+        Gui.drawRect(this.px + this.pw, this.py - 1, this.px + this.pw + 1, this.py + this.ph + 1,
+                focado ? 0xFF144B63 : 0xFF212B36);
 
-        // texto + cursor piscando no fim
+        if (focado) {
+            Gui.drawRect(this.px + 1, this.py + 2, this.px + 2, this.py + this.ph - 2, EstiloTubo.CIANO);
+        }
+
         String txt = this.getText();
         if (focado && (this.ticks / 6) % 2 == 0) {
             txt = txt + "_";
         }
-        String mostrar = this.fonte.trimStringToWidth(txt, this.pw - 6);
-        this.fonte.drawString(mostrar, this.px + 3, this.py + (this.ph - 8) / 2,
+        String mostrar = this.fonte.trimStringToWidth(txt, this.pw - 8);
+        this.fonte.drawString(mostrar, this.px + 4, this.py + (this.ph - 8) / 2,
                 focado ? 0xFFFFFF : EstiloTubo.TEXTO_CINZA);
     }
 }

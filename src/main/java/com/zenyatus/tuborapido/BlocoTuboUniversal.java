@@ -41,9 +41,11 @@ public class BlocoTuboUniversal extends BlockContainer implements ITuboConTextur
             AxisAlignedBB.getBoundingBox(maxTubo, minBocal, minBocal, 1.0F, maxBocal, maxBocal)
     };
 
-    private IIcon texturaCorpo, texturaCorpoAtivo, texturaEntrada, texturaSaida, texturaEntradaSaida;
+    private IIcon texturaCorpo, texturaCorpoAtivo;
+    private IIcon texturaNucleo, texturaNucleoAtivo;
+    private IIcon texturaAnel, texturaAnelOverall;
+    private IIcon texturaEntrada, texturaSaida, texturaEntradaSaida;
     private IIcon texturaEntradaOverall, texturaSaidaOverall, texturaEntradaSaidaOverall;
-
     private Random rand = new Random();
 
     public BlocoTuboUniversal() {
@@ -53,12 +55,6 @@ public class BlocoTuboUniversal extends BlockContainer implements ITuboConTextur
         setStepSound(soundTypeMetal);
     }
 
-    /**
-     * v19: BRILHO NO ESCURO. Quando o tubo esta ativo (itens/fluido/gas/
-     * energia fluindo), o bloco inteiro renderiza com luz maxima - o azul
-     * mais escuro da textura ativa "acende" no escuro sem custo extra de
-     * render e sem atualizacoes de luz reais.
-     */
     @Override
     @SideOnly(Side.CLIENT)
     public int getMixedBrightnessForBlock(IBlockAccess world, int x, int y, int z) {
@@ -67,7 +63,7 @@ public class BlocoTuboUniversal extends BlockContainer implements ITuboConTextur
             if (te instanceof TileEntityTuboUniversal) {
                 TileEntityTuboUniversal tubo = (TileEntityTuboUniversal) te;
                 if (tubo.fxItens || tubo.fxFluido || tubo.fxEnergia) {
-                    return 0xF000F0; // luz do ceu + luz de bloco no maximo
+                    return 0xF000F0;
                 }
             }
         } catch (Throwable ignorado) {
@@ -82,16 +78,12 @@ public class BlocoTuboUniversal extends BlockContainer implements ITuboConTextur
             if (te instanceof TileEntityTuboUniversal) {
                 TileEntityTuboUniversal tubo = (TileEntityTuboUniversal) te;
                 tubo.aoQuebrarBloco();
-
                 for (ItemStack stack : tubo.getFiltroWhitelist()) {
                     if (stack != null) dropItem(world, x, y, z, stack);
                 }
                 for (ItemStack stack : tubo.getFiltroBlacklist()) {
                     if (stack != null) dropItem(world, x, y, z, stack);
                 }
-                // v40: itens em transito no buffer de entrada (empurrados
-                // por maquinas — ex.: ingredientes de craft do ME Interface
-                // do AE2) tambem caem no chao. Nada se perde quebrando tubo.
                 for (ItemStack stack : tubo.getBufferEntrada()) {
                     if (stack != null) dropItem(world, x, y, z, stack);
                 }
@@ -164,10 +156,8 @@ public class BlocoTuboUniversal extends BlockContainer implements ITuboConTextur
         TileEntity te = world.getTileEntity(x, y, z);
         if (te instanceof TileEntityTuboUniversal) {
             TileEntityTuboUniversal tubo = (TileEntityTuboUniversal) te;
-
             float minX = minTubo, minY = minTubo, minZ = minTubo;
             float maxX = maxTubo, maxY = maxTubo, maxZ = maxTubo;
-
             for (ForgeDirection dir : ForgeDirection.VALID_DIRECTIONS) {
                 if (tubo.modos[dir.ordinal()] != ModoConexao.NENHUM) {
                     switch (dir) {
@@ -192,8 +182,8 @@ public class BlocoTuboUniversal extends BlockContainer implements ITuboConTextur
         if (!(te instanceof TileEntityTuboUniversal)) {
             return super.collisionRayTrace(w, x, y, z, start, end);
         }
-
         TileEntityTuboUniversal tubo = (TileEntityTuboUniversal) te;
+
         MovingObjectPosition bestHit = null;
         double bestDist = Double.MAX_VALUE;
 
@@ -240,39 +230,19 @@ public class BlocoTuboUniversal extends BlockContainer implements ITuboConTextur
         TileEntityTuboUniversal tubo = (TileEntityTuboUniversal) te;
         ItemStack heldItem = player.getHeldItem();
 
-        // v33: clicar num tubo COM OUTRO TUBO na mao coloca o tubo, SEM
-        // precisar de shift. Antes o clique normal caia na logica de
-        // menu/bocal embaixo (o tal "clicar em vao"); com shift e que o
-        // jogo conseguia colocar. Agora: tubo na mao = colocacao, sempre.
         if (heldItem != null && heldItem.getItem() == Item.getItemFromBlock(this)) {
             return false;
         }
 
-        // ===== v19: OMNI TOOL (tem prioridade sobre tudo) =====
         if (heldItem != null && heldItem.getItem() instanceof ItemOmniTool) {
             Vec3 eye = Vec3.createVectorHelper(player.posX, player.posY + player.getEyeHeight(), player.posZ);
             Vec3 look = player.getLook(1.0F);
             Vec3 fim = eye.addVector(look.xCoord * 5, look.yCoord * 5, look.zCoord * 5);
             MovingObjectPosition mop = this.collisionRayTrace(w, x, y, z, eye, fim);
-
             if (mop != null) {
                 if (mop.subHit >= 0 && mop.subHit < 6) {
-                    // v51: SONDA da linha de credito (manutencao — com o
-                    // cadeado de manutencao LIBERADO, o mesmo acesso do
-                    // overall): clique da ferramenta num bocal de ENTRADA
-                    // fixa/cancela a serie daquele lado. Silencioso (o
-                    // padrao da ferramenta, que nunca fala nada) e nao mexe
-                    // no modo do bocal. Sem o acesso liberado — ou num lado
-                    // que nao puxa — o clique segue sendo o ciclo de sempre.
-                    ModoConexao alvo = tubo.modos[mop.subHit];
-                    if (TuboRapido.acessoOverAtivo(player)
-                            && alvo != null && alvo.isBocal() && alvo.puxa()) {
-                        tubo.alternarSerieCalibracao(mop.subHit);
-                    } else {
-                        tubo.usarOmniTool(mop.subHit);
-                    }
+                    tubo.usarOmniTool(mop.subHit);
                 } else {
-                    // centro do tubo: restaura as conexoes automaticas
                     tubo.restaurarConexoesOmniTool();
                 }
             }
@@ -286,12 +256,6 @@ public class BlocoTuboUniversal extends BlockContainer implements ITuboConTextur
 
         boolean chaveRede = false;
         if (heldItem != null && heldItem.getItem() == Items.diamond_sword) {
-            // v35: 1.7.10 nao tem getEnchantmentLevel no ItemStack (so a
-            // partir do 1.9) — a leitura da afiacao e pelo EnchantmentHelper
-            // com o ID do encantamento (era o erro de build da 3.9.8/3.9.9).
-            // v36: e o helper e importado do pacote CERTO — no 1.7.10 ele
-            // mora em net.minecraft.enchantment (em net.minecraft.util so
-            // existe a partir do 1.8; era o erro de build da 3.9.10)
             int nivel = EnchantmentHelper.getEnchantmentLevel(Enchantment.sharpness.effectId, heldItem);
             chaveRede = (nivel == 1 || nivel == 2);
         }
@@ -306,17 +270,12 @@ public class BlocoTuboUniversal extends BlockContainer implements ITuboConTextur
         if (mop.subHit >= 0 && mop.subHit < 6) {
             int ladoClicado = mop.subHit;
             ModoConexao modoAtual = tubo.modos[ladoClicado];
-
             if (modoAtual != null && modoAtual.isBocal()) {
-
-                // ===== v15: CORANTE OU LA -> canal (multi-canal, toggle) =====
                 if (heldItem != null && (heldItem.getItem() == Items.dye
                         || heldItem.getItem() == Item.getItemFromBlock(Blocks.wool))) {
                     tubo.alternarCanal(ladoClicado, heldItem.getItemDamage());
                     return true;
                 }
-
-                // ===== v15: prioridade =====
                 if (heldItem != null && heldItem.getItem() == Items.redstone) {
                     tubo.ciclarPrioridade(ladoClicado);
                     return true;
@@ -325,26 +284,15 @@ public class BlocoTuboUniversal extends BlockContainer implements ITuboConTextur
                     tubo.reduzirPrioridade(ladoClicado);
                     return true;
                 }
-
-                // ===== v15: retencao =====
                 if (heldItem != null && heldItem.getItem() == Items.paper) {
                     tubo.ciclarRetencao(ladoClicado);
                     return true;
                 }
-
                 if (chaveRede) {
-                    if (TuboRapido.acessoOverAtivo(player) && tubo.modos[ladoClicado] == ModoConexao.ENTRADA_OVERALL) {
-                        tubo.definirModoOver(ladoClicado);
-                    } else {
-                        tubo.alternarModoOverall(ladoClicado);
-                    }
+                    tubo.alternarModoOverall(ladoClicado);
                     return true;
                 }
-
                 if (player.isSneaking()) {
-                    // v22: sneak no bocal abre o MENUZINHO do tubo (Filtro /
-                    // Tuneis Dimensionais / Configuracoes). O lado clicado
-                    // via no ID (20..25 = bocal 0..5) pra dar contexto.
                     player.openGui(TuboRapido.instance, TuboRapido.GUI_ID_MENU + ladoClicado, w, x, y, z);
                 } else {
                     tubo.proximoModo(ladoClicado);
@@ -352,12 +300,6 @@ public class BlocoTuboUniversal extends BlockContainer implements ITuboConTextur
                 return true;
             }
         }
-
-        // v27: REVERTIDO o "sneak no CENTRO abre o menu" da v22 — a GUI
-        // (menuzinho com Filtro/Tuneis/Configuracoes) volta a abrir
-        // SOMENTE no BOCAL, como no comeco do mod. Clique no corpo do
-        // tubo/juncao nao abre mais nada (so o que sempre funcionou:
-        // Omni Tool no bocal/juncao, chave inglesa, e o sneak+bocal).
         return true;
     }
 
@@ -373,6 +315,10 @@ public class BlocoTuboUniversal extends BlockContainer implements ITuboConTextur
         String base = TuboRapido.MODID + ":tuboUniversal_";
         this.texturaCorpo = reg.registerIcon(base + "corpo");
         this.texturaCorpoAtivo = reg.registerIcon(base + "corpo_ativo");
+        this.texturaNucleo = reg.registerIcon(base + "nucleo");
+        this.texturaNucleoAtivo = reg.registerIcon(base + "nucleo_ativo");
+        this.texturaAnel = reg.registerIcon(base + "anel");
+        this.texturaAnelOverall = reg.registerIcon(base + "anel_overall");
         this.texturaEntrada = reg.registerIcon(base + "entrada");
         this.texturaSaida = reg.registerIcon(base + "saida");
         this.texturaEntradaSaida = reg.registerIcon(base + "entrada_saida");
@@ -384,6 +330,10 @@ public class BlocoTuboUniversal extends BlockContainer implements ITuboConTextur
     @Override @SideOnly(Side.CLIENT) public IIcon getIcon(int side, int meta) { return this.texturaCorpo; }
     @Override @SideOnly(Side.CLIENT) public IIcon getTexturaCorpo() { return this.texturaCorpo; }
     @Override @SideOnly(Side.CLIENT) public IIcon getTexturaCorpoAtivo() { return this.texturaCorpoAtivo; }
+    @Override @SideOnly(Side.CLIENT) public IIcon getTexturaNucleo() { return this.texturaNucleo; }
+    @Override @SideOnly(Side.CLIENT) public IIcon getTexturaNucleoAtivo() { return this.texturaNucleoAtivo; }
+    @Override @SideOnly(Side.CLIENT) public IIcon getTexturaAnel() { return this.texturaAnel; }
+    @Override @SideOnly(Side.CLIENT) public IIcon getTexturaAnelOverall() { return this.texturaAnelOverall; }
     @Override @SideOnly(Side.CLIENT) public IIcon getTexturaEntrada() { return this.texturaEntrada; }
     @Override @SideOnly(Side.CLIENT) public IIcon getTexturaSaida() { return this.texturaSaida; }
     @Override @SideOnly(Side.CLIENT) public IIcon getTexturaEntradaSaida() { return this.texturaEntradaSaida; }

@@ -13,34 +13,21 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * v22 - HUD DE CONFIGURAÇÕES DO BOCAL (aberta pelo menuzinho do tubo).
- *
- * Antes prioridade, reserva e os 4 toggles ficavam espremidos numa unica
- * linha da GUI do filtro (a caixinha da reserva invadia o proprio rotulo).
- * Agora cada coisa tem espaco de sobra:
- *
- *  - PRIORIDADE: campo 0-1000 (maior = este bocal recebe primeiro —
- *    itens, liquidos, gases, RF e EU, tipo EnderIO)
- *  - RESERVA: campo 0-64 — quantos itens FICAM na fonte ao puxar.
- *    Maquinas/fornalhas: X por slot. BAUS: SEM reserva (drenam tudo,
- *    pedido do Cassi v23 — reserva e coisa de maquina multi-slot).
- *    So faz sentido em bocal de ENTRADA (vermelho).
- *  - TRANSFERENCIAS: Itens / Líquidos / Energia / Gás / Calor ON-OFF
- *
- * ESQ (ou "Voltar") SALVA os campos e volta pro menuzinho.
+ * HUD DE CONFIGURACOES DO BOCAL.
+ * Prioridade (0-1000), Reserva (0-64) e os 5 Canais (Itens/Liquidos/Energia/Gas/Calor)
+ * com indicadores verde/vermelho ao vivo.
  */
 @SideOnly(Side.CLIENT)
 public class GuiConfigTubo extends GuiScreen {
 
-    private static final int LARG = 236;
-    private static final int ALT = 200;
+    private static final int LARG = 246;
+    private static final int ALT = 212;
 
     private final TileEntityTuboUniversal te;
     private final int lado;
 
     private CampoTech campoPrio;
     private CampoTech campoReserva;
-
     private BotaoTech botaoItens;
     private BotaoTech botaoLiquidos;
     private BotaoTech botaoEnergia;
@@ -52,7 +39,6 @@ public class GuiConfigTubo extends GuiScreen {
         this.lado = (lado >= 0 && lado <= 5) ? lado : 0;
     }
 
-    /** O bocal desta configuração puxa itens (modo ENTRADA, vermelho)? */
     private boolean bocalPuxa() {
         ModoConexao modo = this.te.modos[this.lado];
         return modo != null && modo.isBocal() && modo.puxa();
@@ -61,10 +47,9 @@ public class GuiConfigTubo extends GuiScreen {
     private String linhaBocal() {
         ModoConexao modo = this.te.modos[this.lado];
         if (modo != null && modo.isBocal()) {
-            return Lingua.t("Bocal", "Nozzle") + ": " + EstiloTubo.nomeLado(this.lado)
-                    + " (" + EstiloTubo.nomeModo(modo) + ")";
+            return Lingua.t("Bocal", "Nozzle") + ": " + EstiloTubo.nomeLado(this.lado);
         }
-        return Lingua.t("Centro do tubo", "Pipe core");
+        return Lingua.t("Nucleo do tubo", "Pipe core");
     }
 
     @Override
@@ -75,24 +60,27 @@ public class GuiConfigTubo extends GuiScreen {
 
         this.buttonList.add(new BotaoTech(0, x0 + 6, y0 + 6, 56, 14, Lingua.t("Voltar", "Back")));
 
-        this.campoPrio = new CampoTech(this.fontRendererObj, x0 + 76, y0 + 36, 64, 14);
+        this.campoPrio = new CampoTech(this.fontRendererObj, x0 + 82, y0 + 40, 64, 14);
         this.campoPrio.setMaxStringLength(4);
         this.campoPrio.setText(String.valueOf(this.te.prioridade[this.lado]));
 
-        this.campoReserva = new CampoTech(this.fontRendererObj, x0 + 76, y0 + 68, 48, 14);
+        this.campoReserva = new CampoTech(this.fontRendererObj, x0 + 82, y0 + 72, 48, 14);
         this.campoReserva.setMaxStringLength(2);
         this.campoReserva.setText(String.valueOf(this.te.retencao[this.lado]));
 
-        // toggles 2x2 + 1 (v46: CALOR ganhou botao proprio — 5 canais)
-        this.botaoItens = new BotaoTech(1, x0 + 8, y0 + 118, 108, 18, Lingua.t("Itens: ON", "Items: ON"));
+        this.botaoItens = new BotaoTech(1, x0 + 10, y0 + 126, 111, 18, Lingua.t("Itens: ON", "Items: ON"));
         this.buttonList.add(this.botaoItens);
-        this.botaoLiquidos = new BotaoTech(2, x0 + 120, y0 + 118, 108, 18, Lingua.t("Liquidos: ON", "Liquids: ON"));
+
+        this.botaoLiquidos = new BotaoTech(2, x0 + 125, y0 + 126, 111, 18, Lingua.t("Liquidos: ON", "Liquids: ON"));
         this.buttonList.add(this.botaoLiquidos);
-        this.botaoEnergia = new BotaoTech(3, x0 + 8, y0 + 140, 108, 18, Lingua.t("Energia: ON", "Energy: ON"));
+
+        this.botaoEnergia = new BotaoTech(3, x0 + 10, y0 + 148, 111, 18, Lingua.t("Energia: ON", "Energy: ON"));
         this.buttonList.add(this.botaoEnergia);
-        this.botaoGas = new BotaoTech(4, x0 + 120, y0 + 140, 108, 18, Lingua.t("Gas: ON", "Gas: ON"));
+
+        this.botaoGas = new BotaoTech(4, x0 + 125, y0 + 148, 111, 18, Lingua.t("Gas: ON", "Gas: ON"));
         this.buttonList.add(this.botaoGas);
-        this.botaoCalor = new BotaoTech(5, x0 + 8, y0 + 162, 220, 18, Lingua.t("Calor: ON", "Heat: ON"));
+
+        this.botaoCalor = new BotaoTech(5, x0 + 10, y0 + 170, 226, 18, Lingua.t("Calor: ON", "Heat: ON"));
         this.buttonList.add(this.botaoCalor);
     }
 
@@ -103,7 +91,6 @@ public class GuiConfigTubo extends GuiScreen {
         if (this.campoReserva != null) this.campoReserva.updateCursorCounter();
     }
 
-    /** Envia pro server a prioridade/reserva digitadas (se mudaram). */
     private void salvarPrioReserva() {
         if (this.te == null) return;
         int x = this.te.xCoord, y = this.te.yCoord, z = this.te.zCoord;
@@ -123,6 +110,7 @@ public class GuiConfigTubo extends GuiScreen {
             } catch (NumberFormatException ignorado) {
             }
         }
+
         if (this.campoReserva != null && bocalPuxa()) {
             try {
                 int v = Integer.parseInt(this.campoReserva.getText().trim());
@@ -142,7 +130,6 @@ public class GuiConfigTubo extends GuiScreen {
 
     @Override
     public void onGuiClosed() {
-        // ESQ (ou qualquer saida) SALVA o que foi digitado
         salvarPrioReserva();
         super.onGuiClosed();
     }
@@ -152,11 +139,6 @@ public class GuiConfigTubo extends GuiScreen {
         this.mc.displayGuiScreen(new GuiMenuTubo(this.te, this.lado));
     }
 
-    /**
-     * v44: o jogador esta perto do tubo (mesma regra do servidor: 8 blocos)?
-     * So assim a GUI faz o flip otimista — se o clique ia ser RECUSADO no
-     * servidor (jogador longe), nao adianta mudar o botao na tela.
-     */
     private boolean pertoDoTubo() {
         if (this.te == null || this.mc == null || this.mc.thePlayer == null) return false;
         return this.mc.thePlayer.getDistanceSq(
@@ -168,56 +150,34 @@ public class GuiConfigTubo extends GuiScreen {
         if (button.id == 0) {
             voltar();
         } else if (button.id == 1) {
-            // v44: flip otimista NO CLIENTE — o botao muda NA HORA (o
-            // servidor confirma logo depois com o pacote de sincronizacao
-            // do markBlockForUpdate, que sobrescreve com o estado de verdade).
-            if (pertoDoTubo()) {
-                this.te.transferenciaItensLigada = !this.te.transferenciaItensLigada;
-            }
-            TuboRapido.network.sendToServer(new PacketToggleTipo(
-                    this.te.xCoord, this.te.yCoord, this.te.zCoord, 0));
+            if (pertoDoTubo()) this.te.transferenciaItensLigada = !this.te.transferenciaItensLigada;
+            TuboRapido.network.sendToServer(new PacketToggleTipo(this.te.xCoord, this.te.yCoord, this.te.zCoord, 0));
         } else if (button.id == 2) {
-            if (pertoDoTubo()) {
-                this.te.transferenciaFluidosLigada = !this.te.transferenciaFluidosLigada;
-            }
-            TuboRapido.network.sendToServer(new PacketToggleTipo(
-                    this.te.xCoord, this.te.yCoord, this.te.zCoord, 1));
+            if (pertoDoTubo()) this.te.transferenciaFluidosLigada = !this.te.transferenciaFluidosLigada;
+            TuboRapido.network.sendToServer(new PacketToggleTipo(this.te.xCoord, this.te.yCoord, this.te.zCoord, 1));
         } else if (button.id == 3) {
-            if (pertoDoTubo()) {
-                this.te.energiaLigada = !this.te.energiaLigada;
-            }
-            TuboRapido.network.sendToServer(new PacketToggleTipo(
-                    this.te.xCoord, this.te.yCoord, this.te.zCoord, 2));
+            if (pertoDoTubo()) this.te.energiaLigada = !this.te.energiaLigada;
+            TuboRapido.network.sendToServer(new PacketToggleTipo(this.te.xCoord, this.te.yCoord, this.te.zCoord, 2));
         } else if (button.id == 4) {
-            if (pertoDoTubo()) {
-                this.te.transferenciaGasesLigada = !this.te.transferenciaGasesLigada;
-            }
-            TuboRapido.network.sendToServer(new PacketToggleTipo(
-                    this.te.xCoord, this.te.yCoord, this.te.zCoord, 3));
+            if (pertoDoTubo()) this.te.transferenciaGasesLigada = !this.te.transferenciaGasesLigada;
+            TuboRapido.network.sendToServer(new PacketToggleTipo(this.te.xCoord, this.te.yCoord, this.te.zCoord, 3));
         } else if (button.id == 5) {
-            // v46: calor (Mekanism) — 5o canal
-            if (pertoDoTubo()) {
-                this.te.transferenciaCalorLigada = !this.te.transferenciaCalorLigada;
-            }
-            TuboRapido.network.sendToServer(new PacketToggleTipo(
-                    this.te.xCoord, this.te.yCoord, this.te.zCoord, 4));
+            if (pertoDoTubo()) this.te.transferenciaCalorLigada = !this.te.transferenciaCalorLigada;
+            TuboRapido.network.sendToServer(new PacketToggleTipo(this.te.xCoord, this.te.yCoord, this.te.zCoord, 4));
         }
     }
 
     @Override
     protected void keyTyped(char c, int key) {
-        // ===== campo PRIORIDADE (so digitos) =====
         if (this.campoPrio != null && this.campoPrio.isFocused()) {
             this.campoPrio.textboxKeyTyped(c, key);
             this.campoPrio.setText(this.campoPrio.getText().replaceAll("[^0-9]", ""));
-            if (key == 28 || key == 156) { // ENTER: salva e solta o foco
+            if (key == 28 || key == 156) {
                 this.campoPrio.setFocused(false);
                 salvarPrioReserva();
             }
             if (key != 1) return;
-        }
-        // ===== campo RESERVA (so digitos) =====
-        else if (this.campoReserva != null && this.campoReserva.isFocused() && bocalPuxa()) {
+        } else if (this.campoReserva != null && this.campoReserva.isFocused() && bocalPuxa()) {
             this.campoReserva.textboxKeyTyped(c, key);
             this.campoReserva.setText(this.campoReserva.getText().replaceAll("[^0-9]", ""));
             if (key == 28 || key == 156) {
@@ -226,7 +186,8 @@ public class GuiConfigTubo extends GuiScreen {
             }
             if (key != 1) return;
         }
-        if (key == 1) { // ESQ salva (onGuiClosed) e volta pro menuzinho
+
+        if (key == 1) {
             this.mc.displayGuiScreen(new GuiMenuTubo(this.te, this.lado));
             return;
         }
@@ -239,11 +200,11 @@ public class GuiConfigTubo extends GuiScreen {
         int y0 = (this.height - ALT) / 2;
 
         boolean clickPrio = this.campoPrio != null
-                && mouseX >= x0 + 75 && mouseX <= x0 + 141
-                && mouseY >= y0 + 35 && mouseY <= y0 + 51;
+                && mouseX >= x0 + 81 && mouseX <= x0 + 147
+                && mouseY >= y0 + 39 && mouseY <= y0 + 55;
         boolean clickRes = this.campoReserva != null && bocalPuxa()
-                && mouseX >= x0 + 75 && mouseX <= x0 + 125
-                && mouseY >= y0 + 67 && mouseY <= y0 + 83;
+                && mouseX >= x0 + 81 && mouseX <= x0 + 131
+                && mouseY >= y0 + 71 && mouseY <= y0 + 87;
 
         boolean tinhaFoco = (this.campoPrio != null && this.campoPrio.isFocused())
                 || (this.campoReserva != null && this.campoReserva.isFocused());
@@ -257,7 +218,6 @@ public class GuiConfigTubo extends GuiScreen {
             if (clickRes) this.campoReserva.mouseClicked(mouseX, mouseY, button);
         }
 
-        // saiu do campo numerico clicando em outro lugar: salva na hora
         if (tinhaFoco && !clickPrio && !clickRes) {
             salvarPrioReserva();
         }
@@ -266,9 +226,8 @@ public class GuiConfigTubo extends GuiScreen {
     }
 
     private void desenharTooltip(int x0, int y0, int mouseX, int mouseY) {
-        // prioridade (rotulo + campo)
-        if (mouseX >= x0 + 6 && mouseX <= x0 + 141
-                && mouseY >= y0 + 34 && mouseY <= y0 + 52) {
+        if (mouseX >= x0 + 8 && mouseX <= x0 + 148
+                && mouseY >= y0 + 38 && mouseY <= y0 + 56) {
             List<String> linhas = new ArrayList<String>();
             linhas.add(EnumChatFormatting.GOLD + Lingua.t("Prioridade do bocal", "Nozzle priority")
                     + EnumChatFormatting.WHITE + " (" + EstiloTubo.nomeLado(this.lado) + ")");
@@ -281,9 +240,9 @@ public class GuiConfigTubo extends GuiScreen {
             this.drawHoveringText(linhas, mouseX, mouseY, this.fontRendererObj);
             return;
         }
-        // reserva (rotulo + campo)
-        if (bocalPuxa() && mouseX >= x0 + 6 && mouseX <= x0 + 125
-                && mouseY >= y0 + 66 && mouseY <= y0 + 84) {
+
+        if (bocalPuxa() && mouseX >= x0 + 8 && mouseX <= x0 + 132
+                && mouseY >= y0 + 70 && mouseY <= y0 + 88) {
             List<String> linhas = new ArrayList<String>();
             linhas.add(EnumChatFormatting.GOLD + Lingua.t("Reserva do bocal", "Nozzle keep")
                     + EnumChatFormatting.WHITE + " (" + EstiloTubo.nomeLado(this.lado) + ")");
@@ -299,6 +258,13 @@ public class GuiConfigTubo extends GuiScreen {
         }
     }
 
+    private void atualizarBotaoCanal(BotaoTech btn, String nome, boolean ativo) {
+        if (btn == null) return;
+        btn.displayString = nome + (ativo ? ": ON" : ": OFF");
+        btn.verde = ativo;
+        btn.vermelho = !ativo;
+    }
+
     @Override
     public void drawScreen(int mouseX, int mouseY, float partialTicks) {
         this.drawDefaultBackground();
@@ -306,63 +272,54 @@ public class GuiConfigTubo extends GuiScreen {
         int y0 = (this.height - ALT) / 2;
 
         EstiloTubo.painel(x0, y0, LARG, ALT);
-        EstiloTubo.separador(x0 + 6, y0 + 98, LARG - 12);
+        this.drawCenteredString(this.fontRendererObj, Lingua.t("CONFIGURACOES", "SETTINGS"), x0 + 154, y0 + 9, EstiloTubo.OURO);
 
-        this.drawCenteredString(this.fontRendererObj, Lingua.t("CONFIGURACOES", "SETTINGS"), x0 + 148, y0 + 9, EstiloTubo.OURO);
-        this.fontRendererObj.drawString(linhaBocal(), x0 + 8, y0 + 24, EstiloTubo.TEXTO_CINZA);
+        // Info do bocal + badge
+        this.fontRendererObj.drawString(linhaBocal(), x0 + 10, y0 + 23, EstiloTubo.TEXTO_CINZA);
+        ModoConexao modo = this.te.modos[this.lado];
+        String nomeModo = EstiloTubo.nomeModo(modo);
+        boolean isIn = modo != null && modo.puxa();
+        boolean isOut = modo != null && modo.empurra();
+        int badgeBg = isIn ? 0xFF3D1714 : (isOut ? 0xFF143B22 : 0xFF123040);
+        int badgeBorder = (modo != null && modo.isOverall()) ? EstiloTubo.OURO : (isIn ? 0xFFB8392E : (isOut ? 0xFF31A856 : EstiloTubo.CIANO));
+        int bw = this.fontRendererObj.getStringWidth(nomeModo) + 8;
+        EstiloTubo.badge(this.fontRendererObj, x0 + LARG - 10 - bw, y0 + 21, nomeModo, badgeBg, badgeBorder, 0xFFFFFF);
 
-        // ===== PRIORIDADE =====
-        this.fontRendererObj.drawString(Lingua.t("Prioridade", "Priority"), x0 + 8, y0 + 40, EstiloTubo.OURO);
-        this.fontRendererObj.drawString("0 - 1000", x0 + 146, y0 + 40, EstiloTubo.TEXTO_ESCURO);
+        // Card 1: Prioridade e Reserva
+        EstiloTubo.card(x0 + 8, y0 + 35, LARG - 16, 70, EstiloTubo.OURO);
+        this.fontRendererObj.drawString(Lingua.t("Prioridade", "Priority"), x0 + 14, y0 + 43, EstiloTubo.OURO);
+        this.fontRendererObj.drawString("0 - 1000", x0 + 152, y0 + 43, EstiloTubo.TEXTO_ESCURO);
         this.fontRendererObj.drawString(EnumChatFormatting.DARK_GRAY
-                + Lingua.t("Maior = este bocal recebe primeiro", "Higher = this nozzle receives first"), x0 + 8, y0 + 55, 0xFFFFFF);
+                + Lingua.t("Maior = recebe primeiro", "Higher = receives first"), x0 + 14, y0 + 57, 0xFFFFFF);
 
-        // ===== RESERVA =====
-        this.fontRendererObj.drawString(Lingua.t("Reserva", "Keep"), x0 + 8, y0 + 72, EstiloTubo.OURO);
+        this.fontRendererObj.drawString(Lingua.t("Reserva", "Keep"), x0 + 14, y0 + 75, EstiloTubo.OURO);
         if (bocalPuxa()) {
-            this.fontRendererObj.drawString("0 - 64", x0 + 130, y0 + 72, EstiloTubo.TEXTO_ESCURO);
+            this.fontRendererObj.drawString("0 - 64", x0 + 136, y0 + 75, EstiloTubo.TEXTO_ESCURO);
         } else {
             this.fontRendererObj.drawString(EnumChatFormatting.DARK_GRAY
-                    + Lingua.t("so p/ bocal ENTRADA", "INPUT nozzles only"), x0 + 76, y0 + 72, 0xFFFFFF);
+                    + Lingua.t("so p/ bocal ENTRADA", "INPUT nozzles only"), x0 + 82, y0 + 75, 0xFFFFFF);
         }
         this.fontRendererObj.drawString(EnumChatFormatting.DARK_GRAY
-                + Lingua.t("Maquina: X/slot  |  Baus: drenam tudo",
-                        "Machines: X/slot  |  Chests: drain all"), x0 + 8, y0 + 87, 0xFFFFFF);
+                + Lingua.t("Maquina: X/slot | Baus: drenam tudo",
+                        "Machines: X/slot | Chests: drain all"), x0 + 14, y0 + 91, 0xFFFFFF);
 
-        // ===== TRANSFERENCIAS =====
-        this.fontRendererObj.drawString(EnumChatFormatting.AQUA + Lingua.t("TRANSFERENCIAS", "TRANSFERS"),
-                x0 + 8, y0 + 105, 0xFFFFFF);
-        this.fontRendererObj.drawString(EnumChatFormatting.DARK_GRAY + Lingua.t("clique liga/desliga", "click toggles"),
-                x0 + 112, y0 + 105, 0xFFFFFF);
+        // Card 2: Canais de transferencia
+        EstiloTubo.card(x0 + 8, y0 + 110, LARG - 16, 84, EstiloTubo.CIANO);
+        this.fontRendererObj.drawString(EnumChatFormatting.AQUA + Lingua.t("CANAIS DE TRANSFERENCIA", "TRANSFER CHANNELS"),
+                x0 + 14, y0 + 114, 0xFFFFFF);
 
-        // estado dos toggles (le direto do tubo — atualiza sozinho)
-        if (this.botaoItens != null) {
-            this.botaoItens.displayString = this.te.transferenciaItensLigada
-                    ? Lingua.t("Itens: ON", "Items: ON") : Lingua.t("Itens: OFF", "Items: OFF");
-        }
-        if (this.botaoLiquidos != null) {
-            this.botaoLiquidos.displayString = this.te.transferenciaFluidosLigada
-                    ? Lingua.t("Liquidos: ON", "Liquids: ON") : Lingua.t("Liquidos: OFF", "Liquids: OFF");
-        }
-        if (this.botaoEnergia != null) {
-            this.botaoEnergia.displayString = this.te.isEnergiaLigada()
-                    ? Lingua.t("Energia: ON", "Energy: ON") : Lingua.t("Energia: OFF", "Energy: OFF");
-        }
-        if (this.botaoGas != null) {
-            this.botaoGas.displayString = this.te.transferenciaGasesLigada
-                    ? Lingua.t("Gas: ON", "Gas: ON") : Lingua.t("Gas: OFF", "Gas: OFF");
-        }
-        if (this.botaoCalor != null) {
-            this.botaoCalor.displayString = this.te.transferenciaCalorLigada
-                    ? Lingua.t("Calor: ON", "Heat: ON") : Lingua.t("Calor: OFF", "Heat: OFF");
-        }
+        atualizarBotaoCanal(this.botaoItens, Lingua.t("Itens", "Items"), this.te.transferenciaItensLigada);
+        atualizarBotaoCanal(this.botaoLiquidos, Lingua.t("Liquidos", "Liquids"), this.te.transferenciaFluidosLigada);
+        atualizarBotaoCanal(this.botaoEnergia, Lingua.t("Energia", "Energy"), this.te.isEnergiaLigada());
+        atualizarBotaoCanal(this.botaoGas, Lingua.t("Gas", "Gas"), this.te.transferenciaGasesLigada);
+        atualizarBotaoCanal(this.botaoCalor, Lingua.t("Calor", "Heat"), this.te.transferenciaCalorLigada);
 
-        this.fontRendererObj.drawString(EnumChatFormatting.DARK_GRAY
-                + Lingua.t("ESQ salva e volta ao menu", "ESC saves and returns to menu"), x0 + 8, y0 + 186, 0xFFFFFF);
+        this.drawCenteredString(this.fontRendererObj, EnumChatFormatting.DARK_GRAY
+                + Lingua.t("ESQ salva e volta ao menu", "ESC saves and returns to menu"),
+                x0 + LARG / 2, y0 + ALT - 11, 0xFFFFFF);
 
         super.drawScreen(mouseX, mouseY, partialTicks);
 
-        // campos por cima dos botoes (nao sobrepoe nenhum botao mesmo assim)
         if (this.campoPrio != null) this.campoPrio.drawTextBox();
         if (this.campoReserva != null && bocalPuxa()) this.campoReserva.drawTextBox();
 

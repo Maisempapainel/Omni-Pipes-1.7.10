@@ -65,7 +65,7 @@ public class PacketStatsPedido implements IMessage {
             long gas = master.gasTransferidoTick;
             // v46: calor do Mekanism (double -> long soh pro display)
             long calor = (long) master.calorTransferidoTick;
-            long fluido = (master.ultimoFluido != null) ? master.ultimoFluido.amount : 0L;
+            long fluido = master.fluidTransferidoTick;
             int numTubos = master.contarTubosRede();
 
             return new PacketStatsResposta(itens, fluido, rf, eu, j, gas, calor, numTubos,

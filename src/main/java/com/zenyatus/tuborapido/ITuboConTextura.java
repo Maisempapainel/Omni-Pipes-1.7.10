@@ -9,14 +9,20 @@ public interface ITuboConTextura {
     @SideOnly(Side.CLIENT)
     IIcon getTexturaCorpo();
 
-    /**
-     * v19: corpo ATIVO - usado quando ha qualquer coisa fluindo.
-     * O azul fica um pouco mais escuro e o bloco inteiro brilha no escuro
-     * (brilho via getMixedBrightnessForBlock). Substitui as 16 variantes
-     * animadas de FX (que custavam FPS re-renderizando o chunk a cada 6t).
-     */
     @SideOnly(Side.CLIENT)
     IIcon getTexturaCorpoAtivo();
+
+    @SideOnly(Side.CLIENT)
+    IIcon getTexturaNucleo();
+
+    @SideOnly(Side.CLIENT)
+    IIcon getTexturaNucleoAtivo();
+
+    @SideOnly(Side.CLIENT)
+    IIcon getTexturaAnel();
+
+    @SideOnly(Side.CLIENT)
+    IIcon getTexturaAnelOverall();
 
     @SideOnly(Side.CLIENT)
     IIcon getTexturaEntrada();
@@ -27,7 +33,6 @@ public interface ITuboConTextura {
     @SideOnly(Side.CLIENT)
     IIcon getTexturaEntradaSaida();
 
-    // ===== v8: bocais do modo OVERALL =====
     @SideOnly(Side.CLIENT)
     IIcon getTexturaEntradaOverall();
 

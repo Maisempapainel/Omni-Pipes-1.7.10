@@ -23,7 +23,6 @@ public class WailaTuboProvider implements IWailaDataProvider {
     @Override
     public List<String> getWailaBody(ItemStack itemStack, List<String> currenttip, IWailaDataAccessor accessor, IWailaConfigHandler config) {
         TileEntity te = accessor.getTileEntity();
-
         if (te instanceof TileEntityTuboUniversal) {
             NBTTagCompound nbt = accessor.getNBTData();
 
@@ -78,8 +77,10 @@ public class WailaTuboProvider implements IWailaDataProvider {
 
             // ===== fluido / gas =====
             if (nbt.hasKey("fluidName")) {
-                int fluidAmount = nbt.getInteger("fluidAmount");
-                if (fluidAmount > 0) {
+                long fluidAmount = nbt.hasKey("fluidAmountLong")
+                        ? nbt.getLong("fluidAmountLong")
+                        : (long) nbt.getInteger("fluidAmount");
+                if (fluidAmount > 0L) {
                     currenttip.add(EnumChatFormatting.BLUE + nbt.getString("fluidName") + ": " + formatar(fluidAmount) + " mB/t");
                 }
             }
@@ -143,6 +144,7 @@ public class WailaTuboProvider implements IWailaDataProvider {
             if (tubo.ultimoFluido != null) {
                 tag.setString("fluidName", tubo.ultimoFluido.getLocalizedName());
                 tag.setInteger("fluidAmount", tubo.ultimoFluido.amount);
+                tag.setLong("fluidAmountLong", tubo.fluidTransferidoTick > 0L ? tubo.fluidTransferidoTick : (long) tubo.ultimoFluido.amount);
             }
         }
         return tag;
